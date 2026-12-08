@@ -1,5 +1,15 @@
 import { z } from "zod";
 import { passwordSchema } from "../../lib/password.js";
+import { usernameSchema } from "../../lib/username.js";
+import { companyCodeSchema, personNameSchema } from "../../lib/validation.js";
+
+export const registerSchema = z.object({
+  companyCode: companyCodeSchema,
+  username: usernameSchema,
+  firstName: personNameSchema("Ad"),
+  lastName: personNameSchema("Soyad"),
+  password: passwordSchema,
+});
 
 export const loginSchema = z.object({
   username: z.string().trim().min(1, "Kullanıcı adı zorunlu.").max(100),

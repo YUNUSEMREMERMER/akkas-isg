@@ -2,8 +2,8 @@ import { prisma } from "../../lib/prisma.js";
 import { hashPassword, verifyPassword } from "../../lib/password.js";
 import { normalizeUsername } from "../../lib/username.js";
 import { generateRefreshToken, hashRefreshToken, signAccessToken } from "../../lib/tokens.js";
-import { ForbiddenError, NotFoundError, UnauthorizedError, ValidationError } from "../../lib/errors.js";
-import { UserStatus } from "../../generated/prisma/enums.js";
+import { ConflictError, ForbiddenError, NotFoundError, UnauthorizedError, ValidationError } from "../../lib/errors.js";
+import { Role, UserStatus } from "../../generated/prisma/enums.js";
 import type { Prisma } from "../../generated/prisma/client.js";
 
 // Kullanıcı bulunamadığında da bcrypt karşılaştırması yapılır; böylece yanıt süresinden
@@ -106,6 +106,57 @@ export async function refresh(refreshToken: string): Promise<AuthResult> {
     return issueTokens(user, tx);
   });
 }
+
+/**
+ * Çalışanın kendi kaydı. Firma kodu, sistemde aktif yetkilisi olan bir firmaya ait olmalıdır.
+ * Kayıt "onay bekliyor" durumunda açılır; yetkili onaylayana kadar giriş yapılamaz.
+ */
+export async function registerEmployee(input: {
+  companyCode: string;
+  username: string;
+  firstName: string;
+  lastName: string;
+  password: string;
+}) {
+  const company = await prisma.company.findFirst({
+    where: {
+      code: input.companyCode,
+      users: { some: { role: Role.COMPANY_MANAGER, status: UserStatus.ACTIVE } },
+    },
+    select: { id: true },
+  });
+  if (!company) {
+    throw new ValidationError(
+      [{ field: "companyCode", message: "Firma kodu bulunamadı. Kodu firma yetkilinizden kontrol edin." }],
+      "Firma kodu bulunamadı. Kodu firma yetkilinizden kontrol edin.",
+    );
+  }
+
+  const exists = await prisma.user.findUnique({ where: { username: input.username }, select: { id: true } });
+  if (exists) throw usernameTaken();
+
+  const user = await prisma.user
+    .create({
+      data: {
+        role: Role.EMPLOYEE,
+        companyId: company.id,
+        username: input.username,
+        firstName: input.firstName,
+        lastName: input.lastName,
+        passwordHash: await hashPassword(input.password),
+        status: UserStatus.PENDING,
+      },
+      select: { username: true, firstName: true, lastName: true, status: true },
+    })
+    .catch((err: { code?: string }) => {
+      throw err.code === "P2002" ? usernameTaken() : err;
+    });
+
+  return { user, message: "Kaydınız alındı. Firma yetkiliniz onayladıktan sonra giriş yapabilirsiniz." };
+}
+
+const usernameTaken = () =>
+  new ConflictError("USERNAME_TAKEN", "Bu kullanıcı adı kullanılıyor. Lütfen başka bir kullanıcı adı seçin.");
 
 export async function logout(refreshToken: string): Promise<void> {
   await prisma.refreshToken.updateMany({

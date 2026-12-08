@@ -7,6 +7,8 @@ import { logger } from "./lib/logger.js";
 import { prisma } from "./lib/prisma.js";
 import { errorHandler, notFoundHandler } from "./middlewares/errorHandler.js";
 import { authRouter } from "./modules/auth/routes.js";
+import { adminRouter } from "./modules/admin/routes.js";
+import { companyRouter } from "./modules/company/routes.js";
 
 export function createApp() {
   const app = express();
@@ -30,6 +32,8 @@ export function createApp() {
 
   const api = express.Router();
   api.use("/auth", authRouter);
+  api.use("/admin", adminRouter);
+  api.use("/company", companyRouter);
   app.use("/api/v1", api);
 
   app.use(notFoundHandler);

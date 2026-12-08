@@ -7,7 +7,8 @@ type Source = "body" | "query" | "params";
 /** İstek parçasını zod şemasıyla doğrular; doğrulanmış veriyi req.valid[source] altına koyar. */
 export function validate<S extends z.ZodType>(source: Source, schema: S) {
   return (req: Request, _res: Response, next: NextFunction) => {
-    const result = schema.safeParse(req[source]);
+    // Express 5'te gövdesiz isteklerde req.body undefined olur
+    const result = schema.safeParse(req[source] ?? {});
     if (!result.success) {
       const details = result.error.issues.map((i) => ({ field: i.path.join("."), message: i.message }));
       return next(new ValidationError(details));

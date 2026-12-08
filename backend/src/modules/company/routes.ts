@@ -1,0 +1,66 @@
+import { Router, type Request } from "express";
+import { Role } from "../../generated/prisma/enums.js";
+import { authorize, requireAuth } from "../../middlewares/auth.js";
+import { validate, validated } from "../../middlewares/validate.js";
+import { optionalPasswordSchema, uuidParamSchema } from "../../lib/validation.js";
+import { employeeStatusSchema, listEmployeesSchema } from "./schemas.js";
+import * as company from "./service.js";
+
+export const companyRouter = Router();
+companyRouter.use(...requireAuth, authorize(Role.COMPANY_MANAGER));
+
+/** Firma kimliği her zaman oturumdaki yetkiliden alınır. */
+const companyOf = (req: Request) => req.user!.companyId!;
+
+/** GET /company/employees/summary — aktif, onay bekleyen ve pasif çalışan sayıları */
+companyRouter.get("/employees/summary", async (req, res) => {
+  res.json(await company.getEmployeeCounts(companyOf(req)));
+});
+
+/** GET /company/employees?status=PENDING|ACTIVE|PASSIVE&search= */
+companyRouter.get("/employees", validate("query", listEmployeesSchema), async (req, res) => {
+  res.json(await company.listEmployees(companyOf(req), validated(req, "query", listEmployeesSchema)));
+});
+
+/** GET /company/employees/:id */
+companyRouter.get("/employees/:id", validate("params", uuidParamSchema), async (req, res) => {
+  const { id } = validated(req, "params", uuidParamSchema);
+  res.json({ employee: await company.getEmployee(companyOf(req), id) });
+});
+
+/** POST /company/employees/:id/approve — onay bekleyen kaydı onayla */
+companyRouter.post("/employees/:id/approve", validate("params", uuidParamSchema), async (req, res) => {
+  const { id } = validated(req, "params", uuidParamSchema);
+  res.json({ employee: await company.approveEmployee(companyOf(req), req.user!.id, id) });
+});
+
+/** POST /company/employees/:id/reject — onay bekleyen kaydı reddet (kayıt silinir) */
+companyRouter.post("/employees/:id/reject", validate("params", uuidParamSchema), async (req, res) => {
+  const { id } = validated(req, "params", uuidParamSchema);
+  await company.rejectEmployee(companyOf(req), id);
+  res.status(204).end();
+});
+
+/** PATCH /company/employees/:id/status — { status: "ACTIVE" | "PASSIVE" } */
+companyRouter.patch(
+  "/employees/:id/status",
+  validate("params", uuidParamSchema),
+  validate("body", employeeStatusSchema),
+  async (req, res) => {
+    const { id } = validated(req, "params", uuidParamSchema);
+    const { status } = validated(req, "body", employeeStatusSchema);
+    res.json({ employee: await company.setEmployeeStatus(companyOf(req), id, status) });
+  },
+);
+
+/** POST /company/employees/:id/reset-password — { password? } boşsa sistem üretir */
+companyRouter.post(
+  "/employees/:id/reset-password",
+  validate("params", uuidParamSchema),
+  validate("body", optionalPasswordSchema),
+  async (req, res) => {
+    const { id } = validated(req, "params", uuidParamSchema);
+    const { password } = validated(req, "body", optionalPasswordSchema);
+    res.json(await company.resetEmployeePassword(companyOf(req), id, password));
+  },
+);

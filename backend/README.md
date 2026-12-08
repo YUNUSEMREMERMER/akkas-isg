@@ -57,7 +57,11 @@ src/
   config/env.ts          Ortam değişkenlerinin doğrulanması
   lib/                   prisma, logger, hata sınıfları, şifre, kullanıcı adı, token
   middlewares/           authenticate, authorize(rol), şifre değiştirme zorunluluğu, validate, hata yönetimi
-  modules/auth/          routes.ts → service.ts (iş kuralları) → Prisma
+  modules/auth/          giriş, oturum, şifre değiştirme, çalışan kaydı
+  modules/admin/         admin: firma yetkilisi yönetimi
+  modules/company/       firma yetkilisi: çalışan yönetimi
+  modules/users/         kullanıcı işlemlerinde ortak yardımcılar
+                         (her modül: routes.ts → service.ts (iş kuralları) → Prisma)
   generated/prisma/      Prisma istemcisi (otomatik üretilir, git'e girmez)
   app.ts, server.ts
 prisma/
@@ -98,3 +102,43 @@ Kurallar:
 - Kullanıcının durumu her istekte veritabanından okunur; pasife alınan kullanıcı anında engellenir.
 - Yenileme anahtarları veritabanında hash'li tutulur ve her kullanımda yenilenir. İptal edilmiş bir anahtar tekrar kullanılırsa kullanıcının tüm oturumları kapatılır.
 - Şifre değişince diğer cihazlardaki oturumlar kapanır.
+
+### Çalışan kaydı
+
+| Yöntem | Yol | Açıklama |
+| --- | --- | --- |
+| `POST` | `/auth/register` | `{ companyCode, username, firstName, lastName, password }` → 201, hesap `PENDING` |
+
+- Firma kodu, sistemde **aktif yetkilisi olan** bir firmaya ait olmalıdır; değilse `400` ve `companyCode` alan hatası döner.
+- Firma kodları boşlukları alınıp büyük harfe çevrilerek saklanır (`f-001` ile `F-001` aynıdır).
+- Kayıt onaylanana kadar giriş `ACCOUNT_PENDING` döner.
+
+### Admin: firma yetkilileri (`ADMIN`)
+
+| Yöntem | Yol | Açıklama |
+| --- | --- | --- |
+| `GET` | `/admin/managers` | Liste. `?search=` (ad, soyad, kullanıcı adı, firma kodu/unvanı), `?status=ACTIVE\|PASSIVE`, `?page=&pageSize=` |
+| `POST` | `/admin/managers` | `{ companyCode, username, firstName, lastName, password? }` → 201 `{ manager, temporaryPassword? }` |
+| `GET` | `/admin/managers/:id` | Detay |
+| `POST` | `/admin/managers/:id/reset-password` | `{ password? }` → `{ temporaryPassword? }` |
+| `PATCH` | `/admin/managers/:id/status` | `{ status: "ACTIVE" \| "PASSIVE" }` |
+
+- Firma kodu sistemde yoksa firma kaydı da açılır.
+- Her firmada en fazla **bir aktif yetkili** olur (`COMPANY_HAS_MANAGER`). Yetkili değişince eski hesap pasife alınır, sonra yenisi oluşturulur. Kural eşzamanlı isteklerde de veritabanı kilidiyle korunur.
+- Şifre boş bırakılırsa sistem 10 karakterlik geçici şifre üretir ve **yalnızca o yanıtta bir kez** döner. Admin şifreyi kendisi girdiyse yanıtta şifre dönmez.
+- Yeni yetkili ve şifresi sıfırlanan kullanıcı ilk girişte şifresini değiştirmek zorundadır. Sıfırlama ve pasife alma tüm oturumları kapatır.
+
+### Firma yetkilisi: çalışanlar (`COMPANY_MANAGER`)
+
+| Yöntem | Yol | Açıklama |
+| --- | --- | --- |
+| `GET` | `/company/employees` | Liste. `?status=PENDING\|ACTIVE\|PASSIVE`, `?search=`, `?page=&pageSize=` |
+| `GET` | `/company/employees/summary` | `{ active, pending, passive }` sayıları |
+| `GET` | `/company/employees/:id` | Detay |
+| `POST` | `/company/employees/:id/approve` | Onay bekleyen kaydı onayla |
+| `POST` | `/company/employees/:id/reject` | Onay bekleyen kaydı reddet → 204; kayıt silinir, kullanıcı adı serbest kalır |
+| `PATCH` | `/company/employees/:id/status` | `{ status: "ACTIVE" \| "PASSIVE" }`; pasif çalışanın ilerleme ve sertifikaları korunur |
+| `POST` | `/company/employees/:id/reset-password` | `{ password? }` → `{ temporaryPassword? }` |
+
+- **Firma izolasyonu:** firma bilgisi her zaman oturumdaki yetkiliden alınır. Başka firmanın çalışanı `404` olarak görünür.
+- Onay bekleyen kayıt pasife alınamaz ve şifresi sıfırlanamaz (`EMPLOYEE_PENDING`); onaylanır veya reddedilir.
