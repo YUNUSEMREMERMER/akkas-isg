@@ -1,0 +1,152 @@
+// AKKAŞ İSG veri modeli
+// Kod, tablo ve alan adları İngilizce; kullanıcıya dönen mesajlar Türkçe.
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  ADMIN
+  COMPANY_MANAGER // Firma yetkilisi
+  EMPLOYEE // Firma çalışanı
+}
+
+enum UserStatus {
+  PENDING // Çalışan kayıt oldu, yetkili onayı bekleniyor
+  ACTIVE
+  PASSIVE // Pasife alınmış; giriş yapamaz, kayıtları korunur
+}
+
+enum VideoStatus {
+  ACTIVE
+  PASSIVE // Çalışanlara görünmez, ilerleme korunur
+  ARCHIVED // "Silindi": herkesten gizli, geçmiş ve sertifikalar korunur
+}
+
+model Company {
+  id        String   @id @default(uuid()) @db.Uuid
+  code      String   @unique // Operasyon sistemindeki firma kodu
+  name      String? // Firma unvanı (operasyon API'sinden önbellek)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  users        User[]
+  certificates Certificate[]
+
+  @@map("companies")
+}
+
+model User {
+  id                 String     @id @default(uuid()) @db.Uuid
+  role               Role
+  companyId          String?    @db.Uuid // Admin için null
+  username           String     @unique // Küçük harfe çevrilmiş halde saklanır
+  firstName          String
+  lastName           String
+  passwordHash       String
+  status             UserStatus @default(ACTIVE)
+  mustChangePassword Boolean    @default(false)
+  approvedAt         DateTime?
+  approvedById       String?    @db.Uuid
+  passivatedAt       DateTime?
+  lastLoginAt        DateTime?
+  createdAt          DateTime   @default(now())
+  updatedAt          DateTime   @updatedAt
+
+  company            Company?        @relation(fields: [companyId], references: [id])
+  approvedBy         User?           @relation("UserApprovals", fields: [approvedById], references: [id])
+  approvedUsers      User[]          @relation("UserApprovals")
+  refreshTokens      RefreshToken[]
+  videoProgresses    VideoProgress[]
+  certificates       Certificate[]   @relation("CertificateEmployee")
+  issuedCertificates Certificate[]   @relation("CertificateIssuer")
+
+  @@index([companyId, role, status])
+  @@map("users")
+}
+
+model RefreshToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  tokenHash String    @unique
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("refresh_tokens")
+}
+
+model Video {
+  id              String      @id @default(uuid()) @db.Uuid
+  title           String
+  description     String?
+  coverImageKey   String? // Dosya depolamadaki kapak görseli yolu
+  videoKey        String // Dosya depolamadaki video yolu
+  durationSeconds Int
+  status          VideoStatus @default(ACTIVE)
+  sortOrder       Int         @default(0)
+  archivedAt      DateTime?
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  progresses   VideoProgress[]
+  certificates Certificate[]
+
+  @@index([status, sortOrder])
+  @@map("videos")
+}
+
+model VideoProgress {
+  id                  String    @id @default(uuid()) @db.Uuid
+  userId              String    @db.Uuid
+  videoId             String    @db.Uuid
+  lastPositionSeconds Float     @default(0) // Kaldığı yer
+  maxVerifiedSeconds  Float     @default(0) // Sunucunun doğruladığı en ileri nokta
+  startedAt           DateTime  @default(now())
+  lastHeartbeatAt     DateTime?
+  completedAt         DateTime?
+  updatedAt           DateTime  @updatedAt
+
+  user  User  @relation(fields: [userId], references: [id])
+  video Video @relation(fields: [videoId], references: [id])
+
+  @@unique([userId, videoId])
+  @@map("video_progresses")
+}
+
+model Certificate {
+  id                String   @id @default(uuid()) @db.Uuid
+  certificateNumber String   @unique // Ör. AKK-2026-000123
+  userId            String   @db.Uuid
+  videoId           String   @db.Uuid
+  companyId         String   @db.Uuid
+  issuedById        String   @db.Uuid
+  issuedAt          DateTime @default(now())
+  pdfKey            String?
+
+  // Sertifika oluşturulduğu andaki bilgiler (sonradan değişmez)
+  employeeFullName     String
+  companyName          String
+  videoTitle           String
+  videoDurationSeconds Int
+  completedAt          DateTime
+  issuerFullName       String
+
+  user     User    @relation("CertificateEmployee", fields: [userId], references: [id])
+  video    Video   @relation(fields: [videoId], references: [id])
+  company  Company @relation(fields: [companyId], references: [id])
+  issuedBy User    @relation("CertificateIssuer", fields: [issuedById], references: [id])
+
+  @@unique([userId, videoId])
+  @@index([companyId])
+  @@map("certificates")
+}
