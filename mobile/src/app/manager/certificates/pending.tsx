@@ -1,0 +1,172 @@
+import { useMemo, useState } from "react";
+import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Ionicons } from "@expo/vector-icons";
+import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { companyApi, type CertificateProblem, type PendingCertificate } from "@/api/company";
+import { ApiError } from "@/api/client";
+import { EmptyState, ErrorState, Loading, nextPageParam } from "@/components/list";
+import { Banner, Button } from "@/components/ui";
+import { confirm } from "@/lib/confirm";
+import { formatDate } from "@/lib/format";
+import { colors, font, radius, spacing } from "@/theme";
+
+const keyOf = (p: { employee: { id: string }; video: { id: string } }) => `${p.employee.id}:${p.video.id}`;
+
+/** Tamamlanmış eğitimler için tekli veya toplu sertifika oluşturma. */
+export default function PendingCertificatesScreen() {
+  const insets = useSafeAreaInsets();
+  const queryClient = useQueryClient();
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [message, setMessage] = useState<{ kind: "success" | "error"; text: string }>();
+
+  const query = useInfiniteQuery({
+    queryKey: ["company", "certificates", "pending"],
+    queryFn: ({ pageParam }) => companyApi.pendingCertificates(pageParam),
+    initialPageParam: 1,
+    getNextPageParam: nextPageParam,
+  });
+  const items = useMemo(() => query.data?.pages.flatMap((p) => p.items) ?? [], [query.data]);
+  const allSelected = items.length > 0 && items.every((i) => selected.has(keyOf(i)));
+
+  const create = useMutation({
+    mutationFn: (list: PendingCertificate[]) =>
+      companyApi.createCertificates(list.map((i) => ({ employeeId: i.employee.id, videoId: i.video.id }))),
+    onSuccess: (r) => {
+      setSelected(new Set());
+      setMessage({ kind: "success", text: `${r.certificates.length} sertifika oluşturuldu.` });
+      void queryClient.invalidateQueries({ queryKey: ["company"] });
+    },
+    onError: (err) => {
+      if (err instanceof ApiError && Array.isArray(err.details)) {
+        // Hangi seçimin neden reddedildiğini isimleriyle göster
+        const lines = (err.details as CertificateProblem[]).map((d) => {
+          const item = items.find((i) => i.employee.id === d.employeeId && i.video.id === d.videoId);
+          return item ? `• ${item.employee.firstName} ${item.employee.lastName} — ${item.video.title}: ${d.message}` : `• ${d.message}`;
+        });
+        setMessage({ kind: "error", text: `${err.message}\n${lines.join("\n")}` });
+        void query.refetch();
+      } else {
+        setMessage({ kind: "error", text: err instanceof ApiError ? err.message : "Beklenmeyen bir hata oluştu." });
+      }
+    },
+  });
+
+  function toggle(key: string) {
+    setSelected((s) => {
+      const next = new Set(s);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  }
+
+  async function submit() {
+    const list = items.filter((i) => selected.has(keyOf(i)));
+    if (!list.length) return;
+    setMessage(undefined);
+    const ok = await confirm({
+      title: `${list.length} sertifika oluşturulsun mu?`,
+      message: "Sertifikalar oluşturulduğunda çalışanlar kendi uygulamalarında görüp indirebilir.",
+      confirmText: "Oluştur",
+    });
+    if (ok) create.mutate(list);
+  }
+
+  if (query.isPending) return <Loading />;
+  if (query.isError) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />;
+
+  return (
+    <View style={{ flex: 1 }}>
+      <FlatList
+        data={items}
+        keyExtractor={keyOf}
+        contentContainerStyle={styles.list}
+        ItemSeparatorComponent={() => <View style={{ height: spacing.sm }} />}
+        refreshControl={<RefreshControl refreshing={query.isRefetching} onRefresh={() => void query.refetch()} tintColor={colors.primary} />}
+        onEndReached={() => {
+          if (query.hasNextPage && !query.isFetchingNextPage) void query.fetchNextPage();
+        }}
+        ListHeaderComponent={
+          <View style={{ gap: spacing.md, marginBottom: spacing.md }}>
+            {message ? <Banner kind={message.kind}>{message.text}</Banner> : null}
+            {items.length ? (
+              <Pressable
+                onPress={() => setSelected(allSelected ? new Set() : new Set(items.map(keyOf)))}
+                style={styles.selectAll}
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: allSelected }}
+              >
+                <Ionicons name={allSelected ? "checkbox" : "square-outline"} size={22} color={colors.primary} />
+                <Text style={styles.selectAllText}>Tümünü seç ({items.length})</Text>
+              </Pressable>
+            ) : null}
+          </View>
+        }
+        renderItem={({ item }) => {
+          const key = keyOf(item);
+          const checked = selected.has(key);
+          return (
+            <Pressable
+              onPress={() => toggle(key)}
+              style={[styles.item, checked && styles.itemChecked]}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked }}
+              accessibilityLabel={`${item.employee.firstName} ${item.employee.lastName}, ${item.video.title}`}
+            >
+              <Ionicons name={checked ? "checkbox" : "square-outline"} size={22} color={colors.primary} />
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text style={styles.name}>
+                  {item.employee.firstName} {item.employee.lastName}
+                  {item.employee.status === "PASSIVE" ? <Text style={styles.muted}> (pasif)</Text> : null}
+                </Text>
+                <Text style={styles.training}>{item.video.title}</Text>
+                <Text style={styles.muted}>Tamamlanma: {formatDate(item.completedAt)}</Text>
+              </View>
+            </Pressable>
+          );
+        }}
+        ListEmptyComponent={
+          <EmptyState icon="checkmark-done-outline" title="Sertifika bekleyen eğitim yok" message="Tüm tamamlanan eğitimler için sertifika oluşturuldu." />
+        }
+      />
+      {items.length ? (
+        <View style={[styles.footer, { paddingBottom: insets.bottom + spacing.md }]}>
+          <Button
+            title={selected.size ? `Seçilenler için Sertifika Oluştur (${selected.size})` : "Sertifika oluşturmak için seçin"}
+            onPress={() => void submit()}
+            disabled={!selected.size}
+            loading={create.isPending}
+          />
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  list: { padding: spacing.lg, flexGrow: 1 },
+  selectAll: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  selectAllText: { fontSize: font.md, color: colors.primary, fontWeight: "600" },
+  item: {
+    flexDirection: "row",
+    gap: spacing.md,
+    alignItems: "center",
+    backgroundColor: colors.surface,
+    borderRadius: radius.md,
+    padding: spacing.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  itemChecked: { borderColor: colors.primary, backgroundColor: "#EEF2F8" },
+  name: { fontSize: font.md, fontWeight: "600", color: colors.text },
+  training: { fontSize: font.sm, color: colors.primary, fontWeight: "500" },
+  muted: { fontSize: font.sm, color: colors.textMuted, fontWeight: "400" },
+  footer: {
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.md,
+    backgroundColor: colors.surface,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.border,
+  },
+});

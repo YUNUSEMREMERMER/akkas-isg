@@ -1,13 +1,14 @@
-import { Tabs } from "expo-router";
-import { tabIcon, tabScreenOptions } from "@/components/tabOptions";
+import { Stack } from "expo-router";
+import { stackScreenOptions } from "@/components/stackOptions";
 
-export default function ManagerLayout() {
+/** Firma yetkilisi: sekmeler + üstte açılan detay ekranları. */
+export default function ManagerStack() {
   return (
-    <Tabs screenOptions={tabScreenOptions}>
-      <Tabs.Screen name="index" options={{ title: "Ana Sayfa", tabBarIcon: tabIcon("home-outline") }} />
-      <Tabs.Screen name="employees" options={{ title: "Çalışanlar", tabBarIcon: tabIcon("people-outline") }} />
-      <Tabs.Screen name="certificates" options={{ title: "Sertifikalar", tabBarIcon: tabIcon("ribbon-outline") }} />
-      <Tabs.Screen name="profile" options={{ title: "Profil", tabBarIcon: tabIcon("person-circle-outline") }} />
-    </Tabs>
+    <Stack screenOptions={stackScreenOptions}>
+      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+      <Stack.Screen name="employees/[id]" options={{ title: "Çalışan" }} />
+      <Stack.Screen name="certificates/pending" options={{ title: "Sertifika Bekleyenler" }} />
+      <Stack.Screen name="certificates/[id]" options={{ title: "Sertifika" }} />
+    </Stack>
   );
 }

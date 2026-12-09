@@ -51,7 +51,8 @@ src/
     set-password.tsx      İlk girişte zorunlu şifre belirleme
     change-password.tsx
     admin/                Admin: (tabs)/ sekmeler (Yetkililer, Videolar, Profil), managers/new, managers/[id]
-    manager/              Firma yetkilisi sekmeleri: Ana Sayfa, Çalışanlar, Sertifikalar, Profil
+    manager/              Firma yetkilisi: (tabs)/ sekmeler (Ana Sayfa, Çalışanlar, Sertifikalar, Profil),
+                          employees/[id], certificates/pending, certificates/[id]
     employee/             Çalışan sekmeleri: Eğitimler, Sertifikalarım, Profil
   api/                    Backend istemcisi, tipler, oturum anahtarı deposu
   auth/AuthProvider.tsx   Oturum durumu (giriş, çıkış, açılışta oturumu geri yükleme)
