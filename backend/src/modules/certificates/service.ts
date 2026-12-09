@@ -193,8 +193,7 @@ export async function createCertificates(companyId: string, issuerId: string, re
             issuedById: issuerId,
             issuedAt: now,
             employeeFullName: fullName(employee),
-            // Firma unvanı operasyon API'si entegrasyonuyla dolacak; o zamana kadar firma kodu yazılır
-            companyName: company.name ?? company.code,
+            companyName: company.name,
             videoTitle: video.title,
             videoDurationSeconds: video.durationSeconds,
             completedAt: completedAt.get(key(i.employeeId, i.videoId))!,

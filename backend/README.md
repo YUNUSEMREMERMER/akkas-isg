@@ -133,12 +133,13 @@ Kurallar:
 | Yöntem | Yol | Açıklama |
 | --- | --- | --- |
 | `GET` | `/admin/managers` | Liste. `?search=` (ad, soyad, kullanıcı adı, firma kodu/unvanı), `?status=ACTIVE\|PASSIVE`, `?page=&pageSize=` |
-| `POST` | `/admin/managers` | `{ companyCode, username, firstName, lastName, password? }` → 201 `{ manager, temporaryPassword? }` |
+| `POST` | `/admin/managers` | `{ companyCode, companyName, username, firstName, lastName, password? }` → 201 `{ manager, temporaryPassword? }` |
 | `GET` | `/admin/managers/:id` | Detay |
 | `POST` | `/admin/managers/:id/reset-password` | `{ password? }` → `{ temporaryPassword? }` |
 | `PATCH` | `/admin/managers/:id/status` | `{ status: "ACTIVE" \| "PASSIVE" }` |
 
-- Firma kodu sistemde yoksa firma kaydı da açılır.
+- Firma bilgileri **firma kodu** ve **firma unvanından** oluşur; ikisini de admin, yetkili oluştururken girer. Firma kodu sistemde yoksa firma kaydı girilen unvanla açılır. Kod varsa (ör. yetkili değişiminde) firmanın unvanı girilen unvanla güncellenir. Unvan sertifikalara basılır; daha önce verilmiş sertifikalardaki unvan değişmez.
+- Firma yetkilisi ve çalışan, firmalarının kodunu ve unvanını `GET /auth/me` yanıtındaki `company` alanından görür.
 - Her firmada en fazla **bir aktif yetkili** olur (`COMPANY_HAS_MANAGER`). Yetkili değişince eski hesap pasife alınır, sonra yenisi oluşturulur. Kural eşzamanlı isteklerde de veritabanı kilidiyle korunur.
 - Şifre boş bırakılırsa sistem 10 karakterlik geçici şifre üretir ve **yalnızca o yanıtta bir kez** döner. Admin şifreyi kendisi girdiyse yanıtta şifre dönmez.
 - Yeni yetkili ve şifresi sıfırlanan kullanıcı ilk girişte şifresini değiştirmek zorundadır. Sıfırlama ve pasife alma tüm oturumları kapatır.
@@ -220,7 +221,6 @@ Kurallar:
 - **Toplu oluşturma ya hep ya hiç** çalışır: seçilenlerden biri bile uygun değilse hiçbiri oluşmaz. `409 CERTIFICATE_NOT_ALLOWED` döner ve `details` içinde her sorunlu seçim ile sebebi yer alır (`NOT_COMPLETED`, `ALREADY_ISSUED`, `EMPLOYEE_NOT_FOUND`, `VIDEO_NOT_FOUND`).
 - Numara her yıl baştan başlar ve kesintisiz ilerler: `AKK-2026-000001`. Yıl Türkiye saatine göre belirlenir.
 - Sertifikadaki bilgiler (ad soyad, firma unvanı, eğitim adı ve süresi, tamamlanma tarihi, yetkilinin adı) oluşturulduğu an sabitlenir; sonradan yapılan değişiklikler sertifikayı etkilemez.
-- Firma unvanı operasyon API'si entegrasyonuna kadar boştur; o zamana kadar sertifikaya firma kodu basılır.
 - Sertifikalar süresizdir.
 - PDF, sertifika oluşturulunca `STORAGE_DIR/certificates/` klasörüne yazılır. Dosya yoksa ilk detay isteğinde yeniden üretilir. Şablon `src/lib/certificatePdf.ts` dosyasındadır; Türkçe karakterler için Inter yazı tipi kullanılır (`assets/fonts`, SIL Open Font License).
 - Mobil uygulama "Paylaş" için `pdfUrl` üzerinden dosyayı indirir ve telefonun paylaşım menüsünü açar.

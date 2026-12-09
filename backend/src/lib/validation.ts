@@ -11,7 +11,7 @@ export const personNameSchema = (label: string) =>
     .regex(/^[\p{L}][\p{L} .'-]*$/u, `${label} yalnızca harf içerebilir.`);
 
 /**
- * Firma kodu: operasyon sistemindeki kod. Büyük/küçük harf farkı olmasın diye
+ * Firma kodu: admin'in yetkili oluştururken girdiği kod. Büyük/küçük harf farkı olmasın diye
  * boşlukları alınıp büyük harfe çevrilerek saklanır.
  */
 export function normalizeCompanyCode(value: string): string {
@@ -24,6 +24,14 @@ export const companyCodeSchema = z
   .min(1, "Firma kodu zorunlu.")
   .max(50, "Firma kodu en fazla 50 karakter olabilir.")
   .transform(normalizeCompanyCode);
+
+/** Firma unvanı: sertifikalara basılır. */
+export const companyNameSchema = z
+  .string()
+  .trim()
+  .min(2, "Firma unvanı en az 2 karakter olmalı.")
+  .max(200, "Firma unvanı en fazla 200 karakter olabilir.")
+  .transform((v) => v.replace(/\s+/g, " "));
 
 export const uuidParamSchema = z.object({ id: z.uuid("Geçersiz kayıt numarası.") });
 

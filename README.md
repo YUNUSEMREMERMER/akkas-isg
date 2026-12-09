@@ -29,5 +29,4 @@ Ayrıntılar için [backend/README.md](backend/README.md).
 - [x] Kullanıcı yönetimi: yetkili oluşturma, çalışan kaydı ve onayı, pasife alma, şifre sıfırlama
 - [x] Video modülü: listeleme, aktif/pasif/arşiv, izleme ilerlemesi ve sunucu doğrulaması
 - [x] Sertifika modülü: tekli/toplu oluşturma, PDF, indirme
-- [ ] Operasyon API'si entegrasyonu
 - [ ] Mobil uygulama

@@ -31,8 +31,8 @@ enum VideoStatus {
 
 model Company {
   id        String   @id @default(uuid()) @db.Uuid
-  code      String   @unique // Operasyon sistemindeki firma kodu
-  name      String? // Firma unvanı (operasyon API'sinden önbellek)
+  code      String   @unique // Firma kodu (admin girer; çalışanlar kayıtta kullanır)
+  name      String // Firma unvanı (admin girer; sertifikaya basılır)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 

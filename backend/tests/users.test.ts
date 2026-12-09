@@ -48,12 +48,13 @@ describe("Admin: firma yetkilisi yönetimi", () => {
   it("şifre girilmezse geçici şifre üretir; firma kodunu normalize eder; ilk girişte şifre değişimi zorunlu", async () => {
     const auth = { authorization: `Bearer ${await adminToken()}` };
     const res = await request(app).post("/api/v1/admin/managers").set(auth)
-      .send({ companyCode: " f-001 ", username: "Ayse.Kaya", firstName: "Ayşe", lastName: "Kaya" });
+      .send({ companyCode: " f-001 ", companyName: "  Kaya   Yapı A.Ş. ", username: "Ayse.Kaya", firstName: "Ayşe", lastName: "Kaya" });
 
     expect(res.status).toBe(201);
     expect(res.body.temporaryPassword).toMatch(/^[A-Za-z0-9]{10}$/);
     expect(res.body.manager).toMatchObject({
-      username: "ayse.kaya", status: "ACTIVE", mustChangePassword: true, company: { code: "F-001" },
+      username: "ayse.kaya", status: "ACTIVE", mustChangePassword: true,
+      company: { code: "F-001", name: "Kaya Yapı A.Ş." },
     });
 
     const login = await request(app).post("/api/v1/auth/login")
@@ -65,10 +66,19 @@ describe("Admin: firma yetkilisi yönetimi", () => {
     expect(blocked.body.error.code).toBe("PASSWORD_CHANGE_REQUIRED");
   });
 
+  it("firma unvanı zorunludur", async () => {
+    const auth = { authorization: `Bearer ${await adminToken()}` };
+    const res = await request(app).post("/api/v1/admin/managers").set(auth)
+      .send({ companyCode: "F010", username: "unvansiz", firstName: "Ad", lastName: "Soyad" });
+    expect(res.status).toBe(400);
+    expect(res.body.error.details).toEqual([expect.objectContaining({ field: "companyName" })]);
+    expect(await prisma.company.count({ where: { code: "F010" } })).toBe(0);
+  });
+
   it("admin şifreyi kendisi girerse yanıtta şifre dönmez", async () => {
     const auth = { authorization: `Bearer ${await adminToken()}` };
     const res = await request(app).post("/api/v1/admin/managers").set(auth)
-      .send({ companyCode: "F002", username: "mehmet", firstName: "Mehmet", lastName: "Demir", password: "Baslangic1" });
+      .send({ companyCode: "F002", companyName: "Demir Ltd.", username: "mehmet", firstName: "Mehmet", lastName: "Demir", password: "Baslangic1" });
     expect(res.status).toBe(201);
     expect(res.body.temporaryPassword).toBeUndefined();
     expect((await request(app).post("/api/v1/auth/login").send({ username: "mehmet", password: "Baslangic1" })).status).toBe(200);
@@ -79,12 +89,12 @@ describe("Admin: firma yetkilisi yönetimi", () => {
     await companyWithManager("F001", "yetkili");
 
     const second = await request(app).post("/api/v1/admin/managers").set(auth)
-      .send({ companyCode: "f001", username: "ikinci", firstName: "İkinci", lastName: "Yetkili" });
+      .send({ companyCode: "f001", companyName: "F001 Ltd.", username: "ikinci", firstName: "İkinci", lastName: "Yetkili" });
     expect(second.status).toBe(409);
     expect(second.body.error.code).toBe("COMPANY_HAS_MANAGER");
 
     const dup = await request(app).post("/api/v1/admin/managers").set(auth)
-      .send({ companyCode: "F009", username: "YETKİLİ", firstName: "Aynı", lastName: "Ad" });
+      .send({ companyCode: "F009", companyName: "Başka Firma", username: "YETKİLİ", firstName: "Aynı", lastName: "Ad" });
     expect(dup.status).toBe(409);
     expect(dup.body.error.code).toBe("USERNAME_TAKEN");
   });
@@ -93,7 +103,7 @@ describe("Admin: firma yetkilisi yönetimi", () => {
     const auth = { authorization: `Bearer ${await adminToken()}` };
     const make = (username: string) =>
       request(app).post("/api/v1/admin/managers").set(auth)
-        .send({ companyCode: "F777", username, firstName: "Ad", lastName: "Soyad" });
+        .send({ companyCode: "F777", companyName: "Eşzamanlı A.Ş.", username, firstName: "Ad", lastName: "Soyad" });
     const results = await Promise.all([make("birinci"), make("ikinci"), make("ucuncu")]);
     expect(results.map((r) => r.status).sort()).toEqual([201, 409, 409]);
     expect(await prisma.user.count({ where: { role: Role.COMPANY_MANAGER, status: UserStatus.ACTIVE } })).toBe(1);
@@ -113,8 +123,10 @@ describe("Admin: firma yetkilisi yönetimi", () => {
     expect(await prisma.refreshToken.count({ where: { userId: manager.id, revokedAt: null } })).toBe(0);
 
     const created = await request(app).post("/api/v1/admin/managers").set(auth)
-      .send({ companyCode: "F001", username: "yeni.yetkili", firstName: "Yeni", lastName: "Yetkili" });
+      .send({ companyCode: "F001", companyName: "F001 Yeni Unvan Ltd.", username: "yeni.yetkili", firstName: "Yeni", lastName: "Yetkili" });
     expect(created.status).toBe(201);
+    // Aynı firma kaydı kullanılır, unvan girilen yeni unvanla güncellenir
+    expect(created.body.manager.company).toMatchObject({ id: manager.companyId, name: "F001 Yeni Unvan Ltd." });
 
     const reactivate = await request(app).patch(`/api/v1/admin/managers/${manager.id}/status`).set(auth)
       .send({ status: "ACTIVE" });

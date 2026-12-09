@@ -159,7 +159,7 @@ describe("Sertifika oluşturma (firma yetkilisi)", () => {
     expect(res.body.certificates[0].videoTitle).toBe("Kaldırılan Eğitim");
   });
 
-  it("sertifika bilgileri sabittir: video adı sonradan değişse de sertifika değişmez", async () => {
+  it("sertifika bilgileri sabittir: video adı veya firma unvanı sonradan değişse de sertifika değişmez", async () => {
     const { employee, video, complete, manager } = await setup();
     const ali = await employee("ali");
     const v = await video("Eski Ad");
@@ -167,8 +167,9 @@ describe("Sertifika oluşturma (firma yetkilisi)", () => {
     const { body } = await issue(manager, [{ employeeId: ali.id, videoId: v.id }]);
 
     await prisma.video.update({ where: { id: v.id }, data: { title: "Yeni Ad" } });
+    await prisma.company.updateMany({ data: { name: "Yeni Unvan A.Ş." } });
     const detail = await request(app).get(`/api/v1/company/certificates/${body.certificates[0].id}`).set(manager);
-    expect(detail.body.certificate.videoTitle).toBe("Eski Ad");
+    expect(detail.body.certificate).toMatchObject({ videoTitle: "Eski Ad", companyName: "Işıklar İnşaat A.Ş." });
   });
 
   it("PDF dosyası kaybolursa detay istendiğinde yeniden üretilir", async () => {

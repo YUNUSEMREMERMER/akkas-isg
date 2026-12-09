@@ -1,10 +1,11 @@
 import { z } from "zod";
 import { passwordSchema } from "../../lib/password.js";
 import { usernameSchema } from "../../lib/username.js";
-import { companyCodeSchema, paginationSchema, personNameSchema } from "../../lib/validation.js";
+import { companyCodeSchema, companyNameSchema, paginationSchema, personNameSchema } from "../../lib/validation.js";
 
 export const createManagerSchema = z.object({
   companyCode: companyCodeSchema,
+  companyName: companyNameSchema,
   username: usernameSchema,
   firstName: personNameSchema("Ad"),
   lastName: personNameSchema("Soyad"),

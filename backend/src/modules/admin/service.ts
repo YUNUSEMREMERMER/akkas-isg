@@ -46,7 +46,9 @@ async function assertNoActiveManager(tx: Prisma.TransactionClient, companyId: st
 }
 
 /**
- * Firma yetkilisi oluşturur. Firma kodu sistemde yoksa firma kaydı da açılır.
+ * Firma yetkilisi oluşturur. Firma kodu sistemde yoksa firma kaydı girilen unvanla açılır;
+ * varsa (ör. yetkili değişiminde) firmanın unvanı girilen unvanla güncellenir.
+ * Daha önce verilmiş sertifikalardaki unvan değişmez.
  * Yetkili ilk girişte şifresini değiştirmek zorundadır.
  */
 export async function createManager(input: z.infer<typeof createManagerSchema>) {
@@ -59,11 +61,15 @@ export async function createManager(input: z.infer<typeof createManagerSchema>) 
     .$transaction(async (tx) => {
       // Eşzamanlı isteklerde unique hatası olmasın diye firma "yoksa ekle" şeklinde açılır
       await tx.$executeRaw`
-        INSERT INTO companies (id, code, "updatedAt") VALUES (gen_random_uuid(), ${input.companyCode}, now())
+        INSERT INTO companies (id, code, name, "updatedAt")
+        VALUES (gen_random_uuid(), ${input.companyCode}, ${input.companyName}, now())
         ON CONFLICT (code) DO NOTHING`;
       const company = await tx.company.findUniqueOrThrow({ where: { code: input.companyCode } });
       await lockCompany(tx, company.id);
       await assertNoActiveManager(tx, company.id);
+      if (company.name !== input.companyName) {
+        await tx.company.update({ where: { id: company.id }, data: { name: input.companyName } });
+      }
 
       return tx.user.create({
         data: {
