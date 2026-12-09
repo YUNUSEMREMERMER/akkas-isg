@@ -18,3 +18,5 @@ mobile/android/
 # Yüklenen medya dosyaları
 backend/storage/
 backend/tests/.storage/
+
+.history
