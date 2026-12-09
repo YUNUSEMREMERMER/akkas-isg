@@ -50,7 +50,7 @@ src/
     login.tsx, register.tsx, pending.tsx
     set-password.tsx      İlk girişte zorunlu şifre belirleme
     change-password.tsx
-    admin/                Admin sekmeleri: Yetkililer, Videolar, Profil
+    admin/                Admin: (tabs)/ sekmeler (Yetkililer, Videolar, Profil), managers/new, managers/[id]
     manager/              Firma yetkilisi sekmeleri: Ana Sayfa, Çalışanlar, Sertifikalar, Profil
     employee/             Çalışan sekmeleri: Eğitimler, Sertifikalarım, Profil
   api/                    Backend istemcisi, tipler, oturum anahtarı deposu

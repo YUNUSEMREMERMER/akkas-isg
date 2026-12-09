@@ -16,6 +16,8 @@ mediaRouter.get("/*key", (req, res, next) => {
     return next(new ForbiddenError("MEDIA_LINK_INVALID", "Bağlantının süresi dolmuş veya geçersiz."));
   }
 
+  // Bağlantı zaten imzalı; mobil uygulamanın web görünümü gibi farklı kökenlerden de yüklenebilsin
+  res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
   res.sendFile(
     key,
     {

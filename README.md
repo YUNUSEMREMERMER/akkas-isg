@@ -32,6 +32,6 @@ Mobil uygulamayı telefonda çalıştırmak için [mobile/README.md](mobile/READ
 - [x] Video modülü: listeleme, aktif/pasif/arşiv, izleme ilerlemesi ve sunucu doğrulaması
 - [x] Sertifika modülü: tekli/toplu oluşturma, PDF, indirme
 - [x] Mobil: proje kurulumu, oturum yönetimi, giriş/kayıt/şifre ekranları, rol bazlı menüler
-- [ ] Mobil: admin ekranları (yetkililer, videolar)
+- [x] Mobil: admin ekranları (yetkililer, videolar)
 - [ ] Mobil: firma yetkilisi ekranları (ana sayfa, çalışanlar, sertifikalar)
 - [ ] Mobil: çalışan ekranları (eğitimler, video oynatıcı, sertifikalarım)

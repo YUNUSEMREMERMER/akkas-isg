@@ -1,12 +1,13 @@
-import { Tabs } from "expo-router";
-import { tabIcon, tabScreenOptions } from "@/components/tabOptions";
+import { Stack } from "expo-router";
+import { stackScreenOptions } from "@/components/stackOptions";
 
-export default function AdminLayout() {
+/** Admin: sekmeler + sekmelerin üstünde açılan detay/form ekranları. */
+export default function AdminStack() {
   return (
-    <Tabs screenOptions={tabScreenOptions}>
-      <Tabs.Screen name="index" options={{ title: "Firma Yetkilileri", tabBarLabel: "Yetkililer", tabBarIcon: tabIcon("people-outline") }} />
-      <Tabs.Screen name="videos" options={{ title: "Eğitim Videoları", tabBarLabel: "Videolar", tabBarIcon: tabIcon("play-circle-outline") }} />
-      <Tabs.Screen name="profile" options={{ title: "Profil", tabBarIcon: tabIcon("person-circle-outline") }} />
-    </Tabs>
+    <Stack screenOptions={stackScreenOptions}>
+      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+      <Stack.Screen name="managers/new" options={{ title: "Yeni Firma Yetkilisi" }} />
+      <Stack.Screen name="managers/[id]" options={{ title: "Firma Yetkilisi" }} />
+    </Stack>
   );
 }

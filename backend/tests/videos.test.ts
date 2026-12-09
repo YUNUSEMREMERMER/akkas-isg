@@ -65,6 +65,8 @@ describe("İmzalı medya bağlantıları", () => {
     expect(full.status).toBe(200);
     expect(Buffer.compare(full.body as Buffer, VIDEO_BYTES)).toBe(0);
 
+    expect(full.headers["cross-origin-resource-policy"]).toBe("cross-origin");
+
     const part = await request(app).get(url).set("Range", "bytes=100-199");
     expect(part.status).toBe(206);
     expect(part.headers["content-range"]).toBe("bytes 100-199/1000");
