@@ -1,0 +1,70 @@
+# AKKAŞ İSG — Mobil Uygulama
+
+React Native + Expo (SDK 58) + TypeScript + Expo Router. iOS ve Android için tek uygulama; giriş yapan kullanıcının rolüne göre (Admin, Firma Yetkilisi, Firma Çalışanı) farklı ekranlar açılır.
+
+## Kurulum
+
+```bash
+cd mobile
+npm install
+cp .env.example .env.local
+```
+
+`.env.local` dosyasındaki `EXPO_PUBLIC_API_URL` backend'in adresidir.
+
+## Telefonda çalıştırma (Expo Go)
+
+1. Telefona **Expo Go** uygulamasını kurun (App Store / Google Play).
+2. Telefon ve Mac aynı Wi-Fi ağında olmalı.
+3. Mac'in yerel IP adresini öğrenin:
+   ```bash
+   ipconfig getifaddr en0
+   ```
+4. Bu adresi iki yere yazın (ör. `192.168.1.20`):
+   - `mobile/.env.local` → `EXPO_PUBLIC_API_URL=http://192.168.1.20:3000`
+   - `backend/.env` → `PUBLIC_BASE_URL=http://192.168.1.20:3000` (video ve PDF bağlantıları için)
+5. Backend'i başlatın (`cd backend && npm run dev`), sonra:
+   ```bash
+   cd mobile
+   npx expo start
+   ```
+6. Terminalde çıkan QR kodu iPhone'da kamera ile, Android'de Expo Go ile okutun.
+
+`.env.local` değişince uygulamayı Expo Go'da yeniden yükleyin (cihazı sallayıp **Reload**).
+
+## Komutlar
+
+| Komut | Açıklama |
+| --- | --- |
+| `npx expo start` | Geliştirme sunucusu |
+| `npm run typecheck` | Tip kontrolü |
+| `npm test` | Birim testleri (Jest) |
+
+## Klasör yapısı
+
+```
+src/
+  app/                    Ekranlar (Expo Router: her dosya bir ekran)
+    _layout.tsx           Kök: oturuma ve role göre hangi ekranların açılacağı
+    index.tsx             Giriş noktası; doğru ana sayfaya yönlendirir
+    login.tsx, register.tsx, pending.tsx
+    set-password.tsx      İlk girişte zorunlu şifre belirleme
+    change-password.tsx
+    admin/                Admin sekmeleri: Yetkililer, Videolar, Profil
+    manager/              Firma yetkilisi sekmeleri: Ana Sayfa, Çalışanlar, Sertifikalar, Profil
+    employee/             Çalışan sekmeleri: Eğitimler, Sertifikalarım, Profil
+  api/                    Backend istemcisi, tipler, oturum anahtarı deposu
+  auth/AuthProvider.tsx   Oturum durumu (giriş, çıkış, açılışta oturumu geri yükleme)
+  components/             Ortak arayüz bileşenleri
+  lib/                    Yardımcılar (form doğrulama)
+  theme.ts                Renkler ve ölçüler
+__tests__/                Birim testleri
+```
+
+## Oturum ve güvenlik
+
+- Erişim ve yenileme anahtarları cihazın güvenli deposunda (iOS Keychain / Android Keystore, `expo-secure-store`) saklanır.
+- Erişim anahtarının süresi dolunca istemci anahtarı otomatik yeniler ve isteği tekrarlar. Aynı anda gelen istekler tek bir yenilemeyi bekler.
+- Yenileme reddedilirse (hesap pasife alındı, şifre başka cihazda değişti) oturum kapanır ve giriş ekranı açılır.
+- Uygulama açılırken sunucuya ulaşılamazsa oturum silinmez; "Tekrar Dene" ekranı gösterilir.
+- Ekranların rol bazlı gizlenmesi yalnızca kullanım kolaylığı içindir; asıl yetki kontrolü backend'dedir.

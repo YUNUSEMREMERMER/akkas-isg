@@ -5,7 +5,7 @@ Firmaların çalışanlarına iş sağlığı ve güvenliği eğitim videoların
 | Klasör | İçerik | Teknoloji |
 | --- | --- | --- |
 | `backend/` | REST API ve iş kuralları | Node.js, TypeScript, Express, PostgreSQL, Prisma |
-| `mobile/` | iOS ve Android uygulaması (sonraki adım) | React Native, Expo, TypeScript |
+| `mobile/` | iOS ve Android uygulaması | React Native, Expo (SDK 58), TypeScript |
 
 Kullanıcı türleri: **Admin**, **Firma yetkilisi**, **Firma çalışanı**. Ayrıntılar proje raporundadır.
 
@@ -23,10 +23,15 @@ npm run dev                   # http://localhost:3000
 
 Ayrıntılar için [backend/README.md](backend/README.md).
 
+Mobil uygulamayı telefonda çalıştırmak için [mobile/README.md](mobile/README.md).
+
 ## Geliştirme durumu
 
 - [x] Backend altyapısı: proje yapısı, veritabanı şeması, giriş/oturum, şifre değiştirme
 - [x] Kullanıcı yönetimi: yetkili oluşturma, çalışan kaydı ve onayı, pasife alma, şifre sıfırlama
 - [x] Video modülü: listeleme, aktif/pasif/arşiv, izleme ilerlemesi ve sunucu doğrulaması
 - [x] Sertifika modülü: tekli/toplu oluşturma, PDF, indirme
-- [ ] Mobil uygulama
+- [x] Mobil: proje kurulumu, oturum yönetimi, giriş/kayıt/şifre ekranları, rol bazlı menüler
+- [ ] Mobil: admin ekranları (yetkililer, videolar)
+- [ ] Mobil: firma yetkilisi ekranları (ana sayfa, çalışanlar, sertifikalar)
+- [ ] Mobil: çalışan ekranları (eğitimler, video oynatıcı, sertifikalarım)
