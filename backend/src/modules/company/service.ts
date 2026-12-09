@@ -6,6 +6,7 @@ import { ConflictError, NotFoundError } from "../../lib/errors.js";
 import type { Page } from "../../lib/validation.js";
 import { revokeAllSessions } from "../auth/service.js";
 import { resetPasswordFor, searchFilter, userListSelect } from "../users/common.js";
+import { countPendingCertificates } from "../certificates/service.js";
 import type { listEmployeesSchema } from "./schemas.js";
 
 export type EmployeeView = Prisma.UserGetPayload<{ select: typeof userListSelect }>;
@@ -50,15 +51,23 @@ export async function getEmployee(companyId: string, id: string): Promise<Employ
   return findEmployee(companyId, id);
 }
 
-/** Ana sayfa sayaçları. Sertifika bekleyen sayısı sertifika modülüyle eklenecek. */
+/** Ana sayfa sayaçları: çalışanlar durumlarına göre ve sertifika bekleyen eğitimler. */
 export async function getEmployeeCounts(companyId: string) {
-  const grouped = await prisma.user.groupBy({
-    by: ["status"],
-    where: { companyId, role: Role.EMPLOYEE },
-    _count: { _all: true },
-  });
+  const [grouped, pendingCertificates] = await Promise.all([
+    prisma.user.groupBy({
+      by: ["status"],
+      where: { companyId, role: Role.EMPLOYEE },
+      _count: { _all: true },
+    }),
+    countPendingCertificates(companyId),
+  ]);
   const count = (s: UserStatus) => grouped.find((g) => g.status === s)?._count._all ?? 0;
-  return { active: count(UserStatus.ACTIVE), pending: count(UserStatus.PENDING), passive: count(UserStatus.PASSIVE) };
+  return {
+    active: count(UserStatus.ACTIVE),
+    pending: count(UserStatus.PENDING),
+    passive: count(UserStatus.PASSIVE),
+    pendingCertificates,
+  };
 }
 
 function assertPending(employee: EmployeeView) {

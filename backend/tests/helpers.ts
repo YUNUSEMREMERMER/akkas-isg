@@ -4,7 +4,7 @@ import { Role, UserStatus } from "../src/generated/prisma/enums.js";
 
 export async function resetDatabase() {
   await prisma.$executeRawUnsafe(
-    'TRUNCATE "certificates", "video_progresses", "videos", "refresh_tokens", "users", "companies" RESTART IDENTITY CASCADE',
+    'TRUNCATE "certificates", "certificate_counters", "video_progresses", "videos", "refresh_tokens", "users", "companies" RESTART IDENTITY CASCADE',
   );
 }
 

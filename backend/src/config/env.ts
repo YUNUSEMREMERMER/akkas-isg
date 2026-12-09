@@ -28,6 +28,11 @@ const envSchema = z.object({
     .optional()
     .transform((v) => (v ?? "").replace(/\/+$/, "")),
 
+  // Sertifika numarası öneki: AKK-2026-000001
+  CERTIFICATE_NUMBER_PREFIX: z.string().regex(/^[A-Z0-9]{1,10}$/).default("AKK"),
+  // Sertifikanın sol üstüne basılacak logo (PNG veya JPG). Boşsa "AKKAŞ İSG" yazısı basılır.
+  CERTIFICATE_LOGO_PATH: z.string().optional(),
+
   // İzleme doğrulaması: bir videonun tamamlanmış sayılması için izlenmesi gereken oran
   VIDEO_COMPLETION_THRESHOLD: z.coerce.number().gt(0).max(1).default(0.95),
   // İki ilerleme bildirimi arasında en fazla bu kadar saniye "izlenmiş" sayılır (uzun duraklatmalar sayılmaz)

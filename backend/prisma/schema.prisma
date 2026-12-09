@@ -150,3 +150,11 @@ model Certificate {
   @@index([companyId])
   @@map("certificates")
 }
+
+/// Sertifika numarası sayacı: her yıl için ayrı sıra (AKK-2026-000001, AKK-2026-000002, ...)
+model CertificateCounter {
+  year       Int @id
+  lastNumber Int @default(0)
+
+  @@map("certificate_counters")
+}

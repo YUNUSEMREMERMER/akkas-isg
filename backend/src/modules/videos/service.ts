@@ -6,6 +6,7 @@ import { signedMediaUrl } from "../../lib/storage.js";
 import { NotFoundError } from "../../lib/errors.js";
 import type { Page } from "../../lib/validation.js";
 import { applyHeartbeat, summarizeProgress, type ProgressRules } from "./progress.js";
+import { certificatesByVideo } from "../certificates/service.js";
 
 export const progressRules: ProgressRules = {
   completionThreshold: env.VIDEO_COMPLETION_THRESHOLD,
@@ -94,14 +95,19 @@ const progressSelect = {
 
 /** Çalışanın göreceği videolar: yalnızca aktif olanlar, kendi ilerlemesiyle. */
 export async function listMyVideos(userId: string) {
-  const videos = await prisma.video.findMany({
-    where: { status: VideoStatus.ACTIVE },
-    select: { ...videoSelect, progresses: { where: { userId }, select: progressSelect } },
-    orderBy: videoOrder,
-  });
+  const [videos, certificates] = await Promise.all([
+    prisma.video.findMany({
+      where: { status: VideoStatus.ACTIVE },
+      select: { ...videoSelect, progresses: { where: { userId }, select: progressSelect } },
+      orderBy: videoOrder,
+    }),
+    certificatesByVideo(userId),
+  ]);
   return videos.map(({ progresses, ...v }) => ({
     ...presentVideo(v),
     progress: summarizeProgress(progresses[0] ?? null, v.durationSeconds),
+    // Tamamlanmış ama null ise: "Yöneticinizin sertifika oluşturması bekleniyor"
+    certificate: certificates.get(v.id) ?? null,
   }));
 }
 
@@ -117,14 +123,15 @@ async function findActiveVideo(id: string) {
 /** Video detayı + kısa süreli imzalı izleme bağlantısı + kaldığı yer. */
 export async function getMyVideo(userId: string, id: string) {
   const { videoKey, ...video } = await findActiveVideo(id);
-  const progress = await prisma.videoProgress.findUnique({
-    where: { userId_videoId: { userId, videoId: id } },
-    select: progressSelect,
-  });
+  const [progress, certificates] = await Promise.all([
+    prisma.videoProgress.findUnique({ where: { userId_videoId: { userId, videoId: id } }, select: progressSelect }),
+    certificatesByVideo(userId),
+  ]);
   return {
     ...presentVideo(video),
     streamUrl: signedMediaUrl(videoKey),
     progress: summarizeProgress(progress, video.durationSeconds),
+    certificate: certificates.get(video.id) ?? null,
   };
 }
 
@@ -160,15 +167,20 @@ export async function recordProgress(userId: string, videoId: string, positionSe
  * ama sonradan kaldırılan bir eğitim için sertifika oluşturulabilsin diye).
  */
 export async function employeeVideoProgress(employeeId: string) {
-  const videos = await prisma.video.findMany({
-    where: {
-      OR: [{ status: VideoStatus.ACTIVE }, { progresses: { some: { userId: employeeId } } }],
-    },
-    select: { ...videoSelect, progresses: { where: { userId: employeeId }, select: progressSelect } },
-    orderBy: videoOrder,
-  });
+  const [videos, certificates] = await Promise.all([
+    prisma.video.findMany({
+      where: {
+        OR: [{ status: VideoStatus.ACTIVE }, { progresses: { some: { userId: employeeId } } }],
+      },
+      select: { ...videoSelect, progresses: { where: { userId: employeeId }, select: progressSelect } },
+      orderBy: videoOrder,
+    }),
+    certificatesByVideo(employeeId),
+  ]);
   return videos.map(({ progresses, coverImageKey: _c, ...v }) => ({
     ...v,
     progress: summarizeProgress(progresses[0] ?? null, v.durationSeconds),
+    // Tamamlanmış ve null ise yetkili "Sertifika oluştur" butonunu görür
+    certificate: certificates.get(v.id) ?? null,
   }));
 }

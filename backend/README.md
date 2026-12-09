@@ -56,6 +56,8 @@ ADMIN_PASSWORD='GucluSifre2026' npm run create-admin -- mehmet Mehmet Akkaş
 | `VIDEO_COMPLETION_THRESHOLD` | `0.95` | Tamamlanma eşiği |
 | `PROGRESS_MAX_GAP_SECONDS` | `60` | Bu süreden uzun aralar izlenmiş sayılmaz |
 | `PROGRESS_CATCH_UP_RATIO` | `0.1` | Ağ gecikmesi payı |
+| `CERTIFICATE_NUMBER_PREFIX` | `AKK` | Sertifika numarası öneki |
+| `CERTIFICATE_LOGO_PATH` | boş | Sertifikaya basılacak logo (PNG/JPG); boşsa "AKKAŞ İSG" yazısı |
 | `TEST_DATABASE_URL` | `…/akkas_isg_test` | Testlerin kullanacağı veritabanı |
 
 ## Klasör yapısı
@@ -71,11 +73,14 @@ src/
   modules/users/         kullanıcı işlemlerinde ortak yardımcılar
   modules/videos/        admin video yönetimi, çalışan izleme, ilerleme doğrulaması (progress.ts)
   modules/media/         imzalı medya bağlantılarıyla dosya sunumu
+  modules/certificates/  sertifika oluşturma, listeleme, PDF
+  lib/certificatePdf.ts  sertifika PDF şablonu
                          (her modül: routes.ts → service.ts (iş kuralları) → Prisma)
   generated/prisma/      Prisma istemcisi (otomatik üretilir, git'e girmez)
   app.ts, server.ts
 prisma/
   schema.prisma, migrations/, seed.ts
+assets/fonts/            sertifika yazı tipi (Inter, OFL lisansı)
 scripts/                create-admin.ts, add-video.ts
 tests/
 ```
@@ -143,14 +148,14 @@ Kurallar:
 | Yöntem | Yol | Açıklama |
 | --- | --- | --- |
 | `GET` | `/company/employees` | Liste. `?status=PENDING\|ACTIVE\|PASSIVE`, `?search=`, `?page=&pageSize=` |
-| `GET` | `/company/employees/summary` | `{ active, pending, passive }` sayıları |
+| `GET` | `/company/employees/summary` | `{ active, pending, passive, pendingCertificates }` sayıları |
 | `GET` | `/company/employees/:id` | Detay |
 | `POST` | `/company/employees/:id/approve` | Onay bekleyen kaydı onayla |
 | `POST` | `/company/employees/:id/reject` | Onay bekleyen kaydı reddet → 204; kayıt silinir, kullanıcı adı serbest kalır |
 | `PATCH` | `/company/employees/:id/status` | `{ status: "ACTIVE" \| "PASSIVE" }`; pasif çalışanın ilerleme ve sertifikaları korunur |
 | `POST` | `/company/employees/:id/reset-password` | `{ password? }` → `{ temporaryPassword? }` |
 
-| `GET` | `/company/employees/:id/progress` | `{ employee, videos }`: her videoda `status`, `percent`, `completedAt` |
+| `GET` | `/company/employees/:id/progress` | `{ employee, videos }`: her videoda `progress` (`status`, `percent`, `completedAt`) ve `certificate` |
 
 - **Firma izolasyonu:** firma bilgisi her zaman oturumdaki yetkiliden alınır. Başka firmanın çalışanı `404` olarak görünür.
 - İlerleme listesinde tüm aktif videolar yer alır. Pasif veya silinmiş bir video ise yalnızca çalışanın o videoda kaydı varsa görünür (tamamlanmış eğitime sonradan sertifika verilebilsin diye).
@@ -172,10 +177,10 @@ Kurallar:
 | Yöntem | Yol | Açıklama |
 | --- | --- | --- |
 | `GET` | `/my/videos` | Aktif videolar; her birinde `progress: { status, percent, lastPositionSeconds, maxVerifiedSeconds, completedAt }` |
-| `GET` | `/my/videos/:id` | Detay + `streamUrl` (imzalı izleme bağlantısı) + `progress` |
+| `GET` | `/my/videos/:id` | Detay + `streamUrl` (imzalı izleme bağlantısı) + `progress` + `certificate` |
 | `POST` | `/my/videos/:id/progress` | `{ positionSeconds }` → `{ progress }` |
 
-`status` değerleri: `NOT_STARTED`, `IN_PROGRESS`, `COMPLETED`.
+`status` değerleri: `NOT_STARTED`, `IN_PROGRESS`, `COMPLETED`. Videolarda `certificate` alanı da döner: `COMPLETED` olduğu halde `certificate: null` ise uygulama "Yöneticinizin sertifika oluşturması bekleniyor" uyarısını gösterir.
 
 **Mobil uygulamanın uyması gerekenler:**
 
@@ -190,6 +195,35 @@ Kurallar:
 - İki bildirim arası 60 saniyeden uzunsa (uygulama kapandı, bağlantı koptu) aradaki süre izlenmiş sayılmaz.
 - Doğrulanmış izleme videonun **%95**'ine ulaşınca video tamamlanır. Tamamlanma geri gitmez; video tekrar izlenebilir.
 - Aynı videoya eşzamanlı bildirimler (ör. iki cihaz) satır kilidiyle sıraya girer.
+
+### Sertifikalar
+
+**Firma yetkilisi (`COMPANY_MANAGER`):**
+
+| Yöntem | Yol | Açıklama |
+| --- | --- | --- |
+| `GET` | `/company/certificates/pending` | Eğitimi tamamlamış ama sertifikası olmayan `{ employee, video, completedAt }` kayıtları |
+| `POST` | `/company/certificates` | `{ items: [{ employeeId, videoId }] }` (1–100 adet) → 201 `{ certificates }` |
+| `GET` | `/company/certificates` | Liste (`?employeeId=`, `?videoId=`, `?search=` ad/eğitim/numara, sayfalama) |
+| `GET` | `/company/certificates/:id` | Detay + `pdfUrl` |
+
+**Çalışan (`EMPLOYEE`):**
+
+| Yöntem | Yol | Açıklama |
+| --- | --- | --- |
+| `GET` | `/my/certificates` | Sertifikalarım (en yeni önce), her birinde `pdfUrl` |
+| `GET` | `/my/certificates/:id` | Detay + `pdfUrl` |
+
+Kurallar:
+
+- Sertifika yalnızca **tamamlanmış** eğitim için ve çalışan-eğitim başına **bir kez** oluşturulur. Pasif çalışana ve silinmiş videoyu tamamlamış çalışana da oluşturulabilir.
+- **Toplu oluşturma ya hep ya hiç** çalışır: seçilenlerden biri bile uygun değilse hiçbiri oluşmaz. `409 CERTIFICATE_NOT_ALLOWED` döner ve `details` içinde her sorunlu seçim ile sebebi yer alır (`NOT_COMPLETED`, `ALREADY_ISSUED`, `EMPLOYEE_NOT_FOUND`, `VIDEO_NOT_FOUND`).
+- Numara her yıl baştan başlar ve kesintisiz ilerler: `AKK-2026-000001`. Yıl Türkiye saatine göre belirlenir.
+- Sertifikadaki bilgiler (ad soyad, firma unvanı, eğitim adı ve süresi, tamamlanma tarihi, yetkilinin adı) oluşturulduğu an sabitlenir; sonradan yapılan değişiklikler sertifikayı etkilemez.
+- Firma unvanı operasyon API'si entegrasyonuna kadar boştur; o zamana kadar sertifikaya firma kodu basılır.
+- Sertifikalar süresizdir.
+- PDF, sertifika oluşturulunca `STORAGE_DIR/certificates/` klasörüne yazılır. Dosya yoksa ilk detay isteğinde yeniden üretilir. Şablon `src/lib/certificatePdf.ts` dosyasındadır; Türkçe karakterler için Inter yazı tipi kullanılır (`assets/fonts`, SIL Open Font License).
+- Mobil uygulama "Paylaş" için `pdfUrl` üzerinden dosyayı indirir ve telefonun paylaşım menüsünü açar.
 
 ### Medya dosyaları
 

@@ -290,7 +290,7 @@ describe("Firma yetkilisi: çalışan yönetimi", () => {
     await employee(company.id, "x1", UserStatus.PASSIVE);
 
     const summary = await request(app).get("/api/v1/company/employees/summary").set("authorization", `Bearer ${token}`);
-    expect(summary.body).toEqual({ active: 2, pending: 1, passive: 1 });
+    expect(summary.body).toEqual({ active: 2, pending: 1, passive: 1, pendingCertificates: 0 });
 
     const empToken = await tokenFor("a1", "Sifre1234");
     expect((await request(app).get("/api/v1/company/employees").set("authorization", `Bearer ${empToken}`)).status).toBe(403);

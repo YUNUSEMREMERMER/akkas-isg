@@ -5,6 +5,7 @@ import { validate, validated } from "../../middlewares/validate.js";
 import { uuidParamSchema } from "../../lib/validation.js";
 import { progressSchema } from "./schemas.js";
 import * as videos from "./service.js";
+import * as certificates from "../certificates/service.js";
 
 /** Firma çalışanının kendi işlemleri. */
 export const myRouter = Router();
@@ -36,3 +37,14 @@ myRouter.post(
     res.json({ progress: await videos.recordProgress(req.user!.id, id, positionSeconds) });
   },
 );
+
+/** GET /my/certificates — çalışanın tüm sertifikaları */
+myRouter.get("/certificates", async (req, res) => {
+  res.json({ items: await certificates.listMyCertificates(req.user!.id) });
+});
+
+/** GET /my/certificates/:id — detay ve imzalı PDF bağlantısı (pdfUrl) */
+myRouter.get("/certificates/:id", validate("params", uuidParamSchema), async (req, res) => {
+  const { id } = validated(req, "params", uuidParamSchema);
+  res.json({ certificate: await certificates.getMyCertificate(req.user!.id, id) });
+});

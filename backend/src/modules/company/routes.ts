@@ -6,6 +6,12 @@ import { optionalPasswordSchema, uuidParamSchema } from "../../lib/validation.js
 import { employeeStatusSchema, listEmployeesSchema } from "./schemas.js";
 import * as company from "./service.js";
 import { employeeVideoProgress } from "../videos/service.js";
+import * as certificates from "../certificates/service.js";
+import {
+  createCertificatesSchema,
+  listCertificatesSchema,
+  pendingCertificatesSchema,
+} from "../certificates/schemas.js";
 
 export const companyRouter = Router();
 companyRouter.use(...requireAuth, authorize(Role.COMPANY_MANAGER));
@@ -13,7 +19,7 @@ companyRouter.use(...requireAuth, authorize(Role.COMPANY_MANAGER));
 /** Firma kimliği her zaman oturumdaki yetkiliden alınır. */
 const companyOf = (req: Request) => req.user!.companyId!;
 
-/** GET /company/employees/summary — aktif, onay bekleyen ve pasif çalışan sayıları */
+/** GET /company/employees/summary — aktif, onay bekleyen, pasif çalışan ve sertifika bekleyen eğitim sayıları */
 companyRouter.get("/employees/summary", async (req, res) => {
   res.json(await company.getEmployeeCounts(companyOf(req)));
 });
@@ -72,3 +78,28 @@ companyRouter.post(
     res.json(await company.resetEmployeePassword(companyOf(req), id, password));
   },
 );
+
+// ---------------------------------------------------------------- Sertifikalar
+
+/** GET /company/certificates/pending — eğitimi tamamlamış, sertifikası bekleyen çalışan-video çiftleri */
+companyRouter.get("/certificates/pending", validate("query", pendingCertificatesSchema), async (req, res) => {
+  const { page, pageSize } = validated(req, "query", pendingCertificatesSchema);
+  res.json(await certificates.listPendingCertificates(companyOf(req), page, pageSize));
+});
+
+/** POST /company/certificates — { items: [{ employeeId, videoId }] } tek veya toplu oluşturma */
+companyRouter.post("/certificates", validate("body", createCertificatesSchema), async (req, res) => {
+  const { items } = validated(req, "body", createCertificatesSchema);
+  res.status(201).json({ certificates: await certificates.createCertificates(companyOf(req), req.user!.id, items) });
+});
+
+/** GET /company/certificates?employeeId=&videoId=&search= */
+companyRouter.get("/certificates", validate("query", listCertificatesSchema), async (req, res) => {
+  res.json(await certificates.listCompanyCertificates(companyOf(req), validated(req, "query", listCertificatesSchema)));
+});
+
+/** GET /company/certificates/:id — detay ve imzalı PDF bağlantısı (pdfUrl) */
+companyRouter.get("/certificates/:id", validate("params", uuidParamSchema), async (req, res) => {
+  const { id } = validated(req, "params", uuidParamSchema);
+  res.json({ certificate: await certificates.getCompanyCertificate(companyOf(req), id) });
+});
