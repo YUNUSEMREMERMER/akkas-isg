@@ -1,0 +1,37 @@
+import { FlatList, RefreshControl, View } from "react-native";
+import { router } from "expo-router";
+import { useQuery } from "@tanstack/react-query";
+import { myApi } from "@/api/my";
+import { EmptyState, ErrorState, ListRow, Loading } from "@/components/list";
+import { formatDate } from "@/lib/format";
+import { colors, spacing } from "@/theme";
+
+export default function MyCertificatesScreen() {
+  const query = useQuery({ queryKey: ["my", "certificates"], queryFn: myApi.certificates });
+  if (query.isPending) return <Loading />;
+  if (query.isError) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />;
+
+  return (
+    <FlatList
+      data={query.data.items}
+      keyExtractor={(c) => c.id}
+      contentContainerStyle={{ padding: spacing.lg, flexGrow: 1 }}
+      ItemSeparatorComponent={() => <View style={{ height: spacing.sm }} />}
+      refreshControl={<RefreshControl refreshing={query.isRefetching} onRefresh={() => void query.refetch()} tintColor={colors.primary} />}
+      renderItem={({ item }) => (
+        <ListRow
+          title={item.videoTitle}
+          subtitle={`${item.certificateNumber} · ${formatDate(item.issuedAt)}`}
+          onPress={() => router.push({ pathname: "/employee/certificates/[id]", params: { id: item.id } })}
+        />
+      )}
+      ListEmptyComponent={
+        <EmptyState
+          icon="ribbon-outline"
+          title="Henüz sertifikanız yok"
+          message="Bir eğitimi tamamladığınızda, yöneticiniz sertifikanızı oluşturunca burada görünür."
+        />
+      }
+    />
+  );
+}

@@ -53,7 +53,8 @@ src/
     admin/                Admin: (tabs)/ sekmeler (Yetkililer, Videolar, Profil), managers/new, managers/[id]
     manager/              Firma yetkilisi: (tabs)/ sekmeler (Ana Sayfa, Çalışanlar, Sertifikalar, Profil),
                           employees/[id], certificates/pending, certificates/[id]
-    employee/             Çalışan sekmeleri: Eğitimler, Sertifikalarım, Profil
+    employee/             Çalışan: (tabs)/ sekmeler (Eğitimler, Sertifikalarım, Profil),
+                          videos/[id] (oynatıcı), certificates/[id]
   api/                    Backend istemcisi, tipler, oturum anahtarı deposu
   auth/AuthProvider.tsx   Oturum durumu (giriş, çıkış, açılışta oturumu geri yükleme)
   components/             Ortak arayüz bileşenleri
@@ -61,6 +62,16 @@ src/
   theme.ts                Renkler ve ölçüler
 __tests__/                Birim testleri
 ```
+
+## Video oynatıcı
+
+`src/components/TrainingPlayer.tsx` (`expo-video`):
+
+- Sistem kontrolleri kapalıdır; oynat/duraklat, 10 sn geri ve ilerleme çubuğu uygulamanındır.
+- **İleri sarma kapalı, geri sarma açık.** İlerleme çubuğunda yalnızca izlenmiş kısma (açık renkli bölüm) dokunulabilir. Herhangi bir yolla izlenmemiş kısma atlanırsa oynatıcı geri alınır (`src/lib/playback.ts`). Tamamlanmış eğitimde sarma serbesttir.
+- Tam ekran ve resim içinde resim kapalıdır, çünkü tam ekranda sistem kontrolleri ileri sarmaya izin verir. Oynatma hızı 1x'e sabitlenir.
+- Video açılınca kaldığı yerden başlar. Oynatma başlarken, oynarken 15 saniyede bir, duraklatınca, video bitince ve ekrandan çıkarken konum backend'e bildirilir. Uygulama arka plana geçince video duraklar.
+- Asıl doğrulamayı backend yapar (gerçekte geçen süre). Bildirimlerin bir kısmı sunucuya ulaşmazsa video sonunda kullanıcı doğrulanmış noktaya geri alınır ve uyarılır.
 
 ## Oturum ve güvenlik
 

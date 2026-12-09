@@ -1,0 +1,28 @@
+import { StyleSheet, Text, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import type { CertificateRef, Progress } from "@/api/company";
+import { colors, font, spacing } from "@/theme";
+
+/** Tamamlanan eğitimde sertifika durumu: hazır mı, yöneticiden mi bekleniyor. */
+export function CertificateStatus({ progress, certificate }: { progress: Progress; certificate: CertificateRef | null }) {
+  if (progress.status !== "COMPLETED") return null;
+  if (certificate) {
+    return (
+      <View style={styles.row}>
+        <Ionicons name="ribbon" size={16} color={colors.success} />
+        <Text style={[styles.text, { color: colors.success }]}>Sertifikanız hazır</Text>
+      </View>
+    );
+  }
+  return (
+    <View style={styles.row}>
+      <Ionicons name="time-outline" size={16} color={colors.warning} />
+      <Text style={[styles.text, { color: colors.warning }]}>Yöneticinizin sertifika oluşturması bekleniyor</Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
+  text: { fontSize: font.sm, fontWeight: "600", flexShrink: 1 },
+});

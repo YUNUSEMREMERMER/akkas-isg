@@ -1,12 +1,13 @@
-import { Tabs } from "expo-router";
-import { tabIcon, tabScreenOptions } from "@/components/tabOptions";
+import { Stack } from "expo-router";
+import { stackScreenOptions } from "@/components/stackOptions";
 
-export default function EmployeeLayout() {
+/** Firma çalışanı: sekmeler + video oynatıcı ve sertifika detayı. */
+export default function EmployeeStack() {
   return (
-    <Tabs screenOptions={tabScreenOptions}>
-      <Tabs.Screen name="index" options={{ title: "Eğitimler", tabBarIcon: tabIcon("play-circle-outline") }} />
-      <Tabs.Screen name="certificates" options={{ title: "Sertifikalarım", tabBarIcon: tabIcon("ribbon-outline") }} />
-      <Tabs.Screen name="profile" options={{ title: "Profil", tabBarIcon: tabIcon("person-circle-outline") }} />
-    </Tabs>
+    <Stack screenOptions={stackScreenOptions}>
+      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+      <Stack.Screen name="videos/[id]" options={{ title: "Eğitim" }} />
+      <Stack.Screen name="certificates/[id]" options={{ title: "Sertifika" }} />
+    </Stack>
   );
 }

@@ -34,4 +34,5 @@ Mobil uygulamayı telefonda çalıştırmak için [mobile/README.md](mobile/READ
 - [x] Mobil: proje kurulumu, oturum yönetimi, giriş/kayıt/şifre ekranları, rol bazlı menüler
 - [x] Mobil: admin ekranları (yetkililer, videolar)
 - [x] Mobil: firma yetkilisi ekranları (ana sayfa, çalışanlar, sertifikalar)
-- [ ] Mobil: çalışan ekranları (eğitimler, video oynatıcı, sertifikalarım)
+- [x] Mobil: çalışan ekranları (eğitimler, video oynatıcı, sertifikalarım)
+- [ ] Telefonda uçtan uca deneme, uygulama ikonu ve logo, mağaza yayını
