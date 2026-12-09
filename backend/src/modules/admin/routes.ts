@@ -5,9 +5,11 @@ import { validate, validated } from "../../middlewares/validate.js";
 import { optionalPasswordSchema, uuidParamSchema } from "../../lib/validation.js";
 import { createManagerSchema, listManagersSchema, managerStatusSchema } from "./schemas.js";
 import * as admin from "./service.js";
+import { adminVideosRouter } from "../videos/admin.routes.js";
 
 export const adminRouter = Router();
 adminRouter.use(...requireAuth, authorize(Role.ADMIN));
+adminRouter.use("/videos", adminVideosRouter);
 
 /** GET /admin/managers — firma yetkilileri (arama: ad, soyad, kullanıcı adı, firma kodu/unvanı) */
 adminRouter.get("/managers", validate("query", listManagersSchema), async (req, res) => {

@@ -5,6 +5,7 @@ import { validate, validated } from "../../middlewares/validate.js";
 import { optionalPasswordSchema, uuidParamSchema } from "../../lib/validation.js";
 import { employeeStatusSchema, listEmployeesSchema } from "./schemas.js";
 import * as company from "./service.js";
+import { employeeVideoProgress } from "../videos/service.js";
 
 export const companyRouter = Router();
 companyRouter.use(...requireAuth, authorize(Role.COMPANY_MANAGER));
@@ -26,6 +27,13 @@ companyRouter.get("/employees", validate("query", listEmployeesSchema), async (r
 companyRouter.get("/employees/:id", validate("params", uuidParamSchema), async (req, res) => {
   const { id } = validated(req, "params", uuidParamSchema);
   res.json({ employee: await company.getEmployee(companyOf(req), id) });
+});
+
+/** GET /company/employees/:id/progress — çalışanın eğitim bazında durumu ve ilerleme yüzdesi */
+companyRouter.get("/employees/:id/progress", validate("params", uuidParamSchema), async (req, res) => {
+  const { id } = validated(req, "params", uuidParamSchema);
+  const employee = await company.getEmployee(companyOf(req), id);
+  res.json({ employee, videos: await employeeVideoProgress(employee.id) });
 });
 
 /** POST /company/employees/:id/approve — onay bekleyen kaydı onayla */

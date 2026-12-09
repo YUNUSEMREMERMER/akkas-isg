@@ -9,6 +9,8 @@ import { errorHandler, notFoundHandler } from "./middlewares/errorHandler.js";
 import { authRouter } from "./modules/auth/routes.js";
 import { adminRouter } from "./modules/admin/routes.js";
 import { companyRouter } from "./modules/company/routes.js";
+import { mediaRouter } from "./modules/media/routes.js";
+import { myRouter } from "./modules/videos/my.routes.js";
 
 export function createApp() {
   const app = express();
@@ -30,9 +32,13 @@ export function createApp() {
     }
   });
 
+  // İmzalı medya bağlantıları (video, kapak görseli, sertifika PDF'i)
+  app.use("/media", mediaRouter);
+
   const api = express.Router();
   api.use("/auth", authRouter);
   api.use("/admin", adminRouter);
+  api.use("/my", myRouter);
   api.use("/company", companyRouter);
   app.use("/api/v1", api);
 

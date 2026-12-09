@@ -27,7 +27,7 @@ Ayrıntılar için [backend/README.md](backend/README.md).
 
 - [x] Backend altyapısı: proje yapısı, veritabanı şeması, giriş/oturum, şifre değiştirme
 - [x] Kullanıcı yönetimi: yetkili oluşturma, çalışan kaydı ve onayı, pasife alma, şifre sıfırlama
-- [ ] Video modülü: listeleme, aktif/pasif/arşiv, izleme ilerlemesi
+- [x] Video modülü: listeleme, aktif/pasif/arşiv, izleme ilerlemesi ve sunucu doğrulaması
 - [ ] Sertifika modülü: oluşturma, PDF, indirme
 - [ ] Operasyon API'si entegrasyonu
 - [ ] Mobil uygulama

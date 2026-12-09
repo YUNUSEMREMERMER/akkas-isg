@@ -25,6 +25,7 @@ npm run dev
 | `npm run prisma:migrate` | Şema değişikliğinden yeni migration üretir |
 | `npm run db:seed` | İlk admin hesabını oluşturur (varsa dokunmaz) |
 | `npm run create-admin` | Ek admin hesabı açar (aşağıda) |
+| `npm run add-video` | Elle eğitim videosu ekler (aşağıda) |
 
 ### Admin hesabı açma
 
@@ -48,6 +49,13 @@ ADMIN_PASSWORD='GucluSifre2026' npm run create-admin -- mehmet Mehmet Akkaş
 | `LOGIN_RATE_LIMIT_MAX` | `10` | IP başına giriş denemesi sınırı |
 | `LOGIN_RATE_LIMIT_WINDOW_MINUTES` | `15` | Bu sınırın süresi (dakika) |
 | `SEED_ADMIN_*` | — | `db:seed` ile açılacak ilk admin bilgileri |
+| `STORAGE_DIR` | `./storage` | Video, kapak ve sertifika dosyalarının klasörü |
+| `MEDIA_SIGNING_SECRET` | — | Medya bağlantısı imza değeri, en az 32 karakter |
+| `MEDIA_URL_TTL_MINUTES` | `240` | Medya bağlantısının geçerlilik süresi |
+| `PUBLIC_BASE_URL` | boş | Medya bağlantılarının başına eklenecek sunucu adresi |
+| `VIDEO_COMPLETION_THRESHOLD` | `0.95` | Tamamlanma eşiği |
+| `PROGRESS_MAX_GAP_SECONDS` | `60` | Bu süreden uzun aralar izlenmiş sayılmaz |
+| `PROGRESS_CATCH_UP_RATIO` | `0.1` | Ağ gecikmesi payı |
 | `TEST_DATABASE_URL` | `…/akkas_isg_test` | Testlerin kullanacağı veritabanı |
 
 ## Klasör yapısı
@@ -61,12 +69,14 @@ src/
   modules/admin/         admin: firma yetkilisi yönetimi
   modules/company/       firma yetkilisi: çalışan yönetimi
   modules/users/         kullanıcı işlemlerinde ortak yardımcılar
+  modules/videos/        admin video yönetimi, çalışan izleme, ilerleme doğrulaması (progress.ts)
+  modules/media/         imzalı medya bağlantılarıyla dosya sunumu
                          (her modül: routes.ts → service.ts (iş kuralları) → Prisma)
   generated/prisma/      Prisma istemcisi (otomatik üretilir, git'e girmez)
   app.ts, server.ts
 prisma/
   schema.prisma, migrations/, seed.ts
-scripts/create-admin.ts
+scripts/                create-admin.ts, add-video.ts
 tests/
 ```
 
@@ -140,5 +150,66 @@ Kurallar:
 | `PATCH` | `/company/employees/:id/status` | `{ status: "ACTIVE" \| "PASSIVE" }`; pasif çalışanın ilerleme ve sertifikaları korunur |
 | `POST` | `/company/employees/:id/reset-password` | `{ password? }` → `{ temporaryPassword? }` |
 
+| `GET` | `/company/employees/:id/progress` | `{ employee, videos }`: her videoda `status`, `percent`, `completedAt` |
+
 - **Firma izolasyonu:** firma bilgisi her zaman oturumdaki yetkiliden alınır. Başka firmanın çalışanı `404` olarak görünür.
+- İlerleme listesinde tüm aktif videolar yer alır. Pasif veya silinmiş bir video ise yalnızca çalışanın o videoda kaydı varsa görünür (tamamlanmış eğitime sonradan sertifika verilebilsin diye).
 - Onay bekleyen kayıt pasife alınamaz ve şifresi sıfırlanamaz (`EMPLOYEE_PENDING`); onaylanır veya reddedilir.
+
+### Admin: videolar (`ADMIN`)
+
+| Yöntem | Yol | Açıklama |
+| --- | --- | --- |
+| `GET` | `/admin/videos` | Liste (`?status=ACTIVE\|PASSIVE`, `?search=`, sayfalama). Her videoda `completedCount` |
+| `PATCH` | `/admin/videos/:id/status` | `{ status: "ACTIVE" \| "PASSIVE" }` |
+| `DELETE` | `/admin/videos/:id` | Siler → 204 |
+
+- **Pasif** video çalışanlara görünmez; çalışanın ilerlemesi korunur, video tekrar aktif olunca kaldığı yerden devam eder.
+- **Silme** aslında arşivlemedir: video admin dahil herkesin listesinden kalkar ve geri alınamaz. İzleme kayıtları ve verilmiş sertifikalar korunur.
+
+### Çalışan: video izleme (`EMPLOYEE`)
+
+| Yöntem | Yol | Açıklama |
+| --- | --- | --- |
+| `GET` | `/my/videos` | Aktif videolar; her birinde `progress: { status, percent, lastPositionSeconds, maxVerifiedSeconds, completedAt }` |
+| `GET` | `/my/videos/:id` | Detay + `streamUrl` (imzalı izleme bağlantısı) + `progress` |
+| `POST` | `/my/videos/:id/progress` | `{ positionSeconds }` → `{ progress }` |
+
+`status` değerleri: `NOT_STARTED`, `IN_PROGRESS`, `COMPLETED`.
+
+**Mobil uygulamanın uyması gerekenler:**
+
+- Oynatma başlarken (konum `lastPositionSeconds`), oynatma sırasında yaklaşık **15 saniyede bir** ve duraklatınca ilerleme bildirimi gönderilir.
+- İleri sarma ve oynatma hızı değiştirme kapalıdır. Kullanıcı yalnızca `maxVerifiedSeconds` noktasına kadar ileri atlayabilir; geri sarmak serbesttir.
+- `streamUrl` süreli bir bağlantıdır (varsayılan 4 saat); süresi dolarsa detay yeniden istenir.
+
+**Sunucudaki doğrulama** (`src/modules/videos/progress.ts`):
+
+- "Kaldığı yer" (`lastPositionSeconds`) her bildirimde kaydedilir.
+- "Doğrulanmış izleme" (`maxVerifiedSeconds`), iki bildirim arasında gerçekte geçen süre × 1,1 kadar ilerleyebilir. %10'luk pay ağ gecikmesiyle geride kalan süreyi telafi eder. İleri sarma, sahte konum veya süre geçmeden art arda gönderilen bildirimler hiçbir şey kazandırmaz.
+- İki bildirim arası 60 saniyeden uzunsa (uygulama kapandı, bağlantı koptu) aradaki süre izlenmiş sayılmaz.
+- Doğrulanmış izleme videonun **%95**'ine ulaşınca video tamamlanır. Tamamlanma geri gitmez; video tekrar izlenebilir.
+- Aynı videoya eşzamanlı bildirimler (ör. iki cihaz) satır kilidiyle sıraya girer.
+
+### Medya dosyaları
+
+Videolar ve kapak görselleri sunucudaki `STORAGE_DIR` klasöründe durur ve herkese açık adresle sunulmaz. API'nin döndüğü `streamUrl` / `coverUrl` bağlantıları `GET /media/<dosya>?exp=&sig=` biçimindedir: `MEDIA_SIGNING_SECRET` ile imzalanır ve `MEDIA_URL_TTL_MINUTES` sonra geçersiz olur. `Range` istekleri desteklenir, yani oynatıcı videoyu parça parça indirir. Bağlantıların başına `PUBLIC_BASE_URL` eklenir.
+
+### Video ekleme (elle)
+
+Videolar şimdilik komutla eklenir. Komut dosyayı `STORAGE_DIR` içine kopyalar ve veritabanına kaydeder:
+
+```bash
+npm run add-video -- --file ./yangin.mp4 --title "Yangın Güvenliği" \
+  --description "Temel yangın önlemleri" --cover ./kapak.jpg --order 1
+```
+
+| Parametre | Açıklama |
+| --- | --- |
+| `--file` | Video dosyası (`.mp4`, `.m4v`, `.mov`). Mobil uyumluluk için H.264 MP4 önerilir |
+| `--title` | Başlık |
+| `--description` | Açıklama (isteğe bağlı) |
+| `--cover` | Kapak görseli (`.jpg`, `.png`, `.webp`, isteğe bağlı) |
+| `--duration` | Süre (saniye). Verilmezse `ffprobe` ile okunur (sunucuda ffmpeg kurulu olmalı) |
+| `--order` | Listedeki sıra (küçük olan önce) |
+| `--passive` | Video pasif eklenir; admin uygulamadan aktif yapar |

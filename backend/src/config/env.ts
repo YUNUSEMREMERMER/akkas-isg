@@ -15,6 +15,25 @@ const envSchema = z.object({
     .transform((v) => (v ? v.split(",").map((s) => s.trim()).filter(Boolean) : [])),
   LOGIN_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(10),
   LOGIN_RATE_LIMIT_WINDOW_MINUTES: z.coerce.number().int().positive().default(15),
+
+  // Medya dosyaları (videolar, kapak görselleri, sertifika PDF'leri) sunucudaki bu klasörde tutulur
+  STORAGE_DIR: z.string().min(1).default("./storage"),
+  // Medya bağlantılarının imzası için gizli değer (en az 32 karakter)
+  MEDIA_SIGNING_SECRET: z.string().min(32, "MEDIA_SIGNING_SECRET en az 32 karakter olmalı"),
+  // İmzalı medya bağlantısının geçerlilik süresi (dakika)
+  MEDIA_URL_TTL_MINUTES: z.coerce.number().int().positive().default(240),
+  // Medya bağlantılarının başına eklenecek adres (ör. https://api.akkasisg.com). Boşsa göreli yol döner.
+  PUBLIC_BASE_URL: z
+    .string()
+    .optional()
+    .transform((v) => (v ?? "").replace(/\/+$/, "")),
+
+  // İzleme doğrulaması: bir videonun tamamlanmış sayılması için izlenmesi gereken oran
+  VIDEO_COMPLETION_THRESHOLD: z.coerce.number().gt(0).max(1).default(0.95),
+  // İki ilerleme bildirimi arasında en fazla bu kadar saniye "izlenmiş" sayılır (uzun duraklatmalar sayılmaz)
+  PROGRESS_MAX_GAP_SECONDS: z.coerce.number().int().positive().default(60),
+  // Ağ gecikmesi payı: geçen sürenin bu oranı kadar fazlası kabul edilir (0.1 = %10)
+  PROGRESS_CATCH_UP_RATIO: z.coerce.number().min(0).max(0.5).default(0.1),
 });
 
 export type Env = z.infer<typeof envSchema>;

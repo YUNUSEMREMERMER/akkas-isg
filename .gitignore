@@ -14,3 +14,7 @@ backend/src/generated/
 mobile/.expo/
 mobile/ios/
 mobile/android/
+
+# Yüklenen medya dosyaları
+backend/storage/
+backend/tests/.storage/
