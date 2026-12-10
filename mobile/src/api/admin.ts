@@ -1,3 +1,4 @@
+import { Platform } from "react-native";
 import { request } from "./client";
 import type { Company, Page, UserStatus } from "./types";
 
@@ -26,7 +27,31 @@ export interface AdminVideo {
   sortOrder: number;
   createdAt: string;
   coverUrl: string | null;
-  completedCount: number;
+}
+
+export interface VideoCompletion {
+  id: string;
+  firstName: string;
+  lastName: string;
+  username: string;
+  status: UserStatus;
+  completedAt: string;
+  certificate: { id: string; certificateNumber: string; issuedAt: string } | null;
+}
+
+export interface AdminVideoDetail {
+  video: AdminVideo;
+  totalCompleted: number;
+  companies: { company: Company; employees: VideoCompletion[] }[];
+}
+
+/** Galeriden seçilen görsel (expo-image-picker sonucu). */
+export interface PickedImage {
+  uri: string;
+  mimeType?: string | null;
+  fileName?: string | null;
+  /** Yalnızca web'de dolu */
+  file?: File | null;
 }
 
 export interface ManagerInput {
@@ -68,4 +93,26 @@ export const adminApi = {
     request<{ video: AdminVideo }>(`/admin/videos/${id}/status`, { method: "PATCH", body: { status } }),
 
   deleteVideo: (id: string) => request<void>(`/admin/videos/${id}`, { method: "DELETE" }),
+
+  getVideo: (id: string) => request<AdminVideoDetail>(`/admin/videos/${id}`),
+
+  updateVideo: (id: string, data: { title: string }) =>
+    request<{ video: AdminVideo }>(`/admin/videos/${id}`, { method: "PATCH", body: data }),
+
+  uploadCover: (id: string, image: PickedImage) => {
+    const form = new FormData();
+    if (Platform.OS === "web" && image.file) {
+      form.append("cover", image.file);
+    } else {
+      // React Native'de dosya { uri, name, type } nesnesiyle eklenir
+      form.append("cover", {
+        uri: image.uri,
+        name: image.fileName ?? "kapak.jpg",
+        type: image.mimeType ?? "image/jpeg",
+      } as unknown as Blob);
+    }
+    return request<{ video: AdminVideo }>(`/admin/videos/${id}/cover`, { method: "PUT", body: form });
+  },
+
+  removeCover: (id: string) => request<{ video: AdminVideo }>(`/admin/videos/${id}/cover`, { method: "DELETE" }),
 };

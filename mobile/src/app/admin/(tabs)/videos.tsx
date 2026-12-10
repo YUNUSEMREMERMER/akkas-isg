@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Image, Pressable, StyleSheet, Switch, Text, View } from "react-native";
+import { router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { adminApi, type AdminVideo, type VideoStatus } from "@/api/admin";
@@ -106,7 +107,12 @@ function VideoRow({
 }) {
   const active = video.status === "ACTIVE";
   return (
-    <View style={[styles.card, busy && { opacity: 0.6 }]}>
+    <Pressable
+      onPress={() => router.push({ pathname: "/admin/videos/[id]", params: { id: video.id } })}
+      style={({ pressed }) => [styles.card, (busy || pressed) && { opacity: 0.6 }]}
+      accessibilityRole="button"
+      accessibilityLabel={`${video.title} detayı`}
+    >
       {video.coverUrl ? (
         <Image source={{ uri: absoluteUrl(video.coverUrl) }} style={styles.cover} accessibilityIgnoresInvertColors />
       ) : (
@@ -118,9 +124,7 @@ function VideoRow({
         <Text style={styles.title} numberOfLines={2}>
           {video.title}
         </Text>
-        <Text style={styles.meta}>
-          {formatDuration(video.durationSeconds)} · {video.completedCount} kişi tamamladı
-        </Text>
+        <Text style={styles.meta}>{formatDuration(video.durationSeconds)}</Text>
         <Badge label={active ? "Aktif" : "Pasif"} kind={active ? "success" : "muted"} />
       </View>
       <View style={styles.actions}>
@@ -135,7 +139,7 @@ function VideoRow({
           <Ionicons name="trash-outline" size={22} color={colors.danger} />
         </Pressable>
       </View>
-    </View>
+    </Pressable>
   );
 }
 

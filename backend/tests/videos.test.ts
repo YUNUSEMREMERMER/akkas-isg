@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import request from "supertest";
 import { createApp } from "../src/app.js";
@@ -124,6 +124,103 @@ describe("Admin video yönetimi", () => {
       expect((await request(app).get("/api/v1/admin/videos").set(auth)).status).toBe(403);
       expect((await request(app).delete(`/api/v1/admin/videos/${v.id}`).set(auth)).status).toBe(403);
     }
+  });
+});
+
+// 1x1 piksel geçerli PNG
+const PNG = Buffer.from(
+  "89504e470d0a1a0a0000000d4948445200000001000000010806000000" + "1f15c4890000000d49444154789c6300010000050001" + "0d0a2db40000000049454e44ae426082",
+  "hex",
+);
+
+describe("Admin video detayı ve düzenleme", () => {
+  it("detayda tamamlayanlar firmalarına göre gruplanır, sertifika durumu görünür", async () => {
+    const { emp } = await setup();
+    const auth = await login("admin");
+    const v = await createVideo({ title: "Yangın" });
+    const other = await createCompany("B002", "Beta Ltd.");
+    const { user: bEmp } = await createUser({ role: Role.EMPLOYEE, username: "beta.calisan", companyId: other.id });
+    const { user: notDone } = await createUser({ role: Role.EMPLOYEE, username: "yarim", companyId: other.id });
+    await prisma.videoProgress.create({ data: { userId: emp.id, videoId: v.id, completedAt: new Date("2026-12-01T10:00:00Z") } });
+    await prisma.videoProgress.create({ data: { userId: bEmp.id, videoId: v.id, completedAt: new Date("2026-12-02T10:00:00Z") } });
+    await prisma.videoProgress.create({ data: { userId: notDone.id, videoId: v.id, maxVerifiedSeconds: 10 } });
+    const company = await prisma.company.findUniqueOrThrow({ where: { code: "F001" } });
+    const manager = await prisma.user.findUniqueOrThrow({ where: { username: "yetkili" } });
+    await prisma.certificate.create({
+      data: {
+        certificateNumber: "AKK-2026-000001", userId: emp.id, videoId: v.id, companyId: company.id, issuedById: manager.id,
+        employeeFullName: "Test Kullanıcı", companyName: company.name, videoTitle: "Yangın", videoDurationSeconds: 100,
+        completedAt: new Date(), issuerFullName: "Test Kullanıcı",
+      },
+    });
+
+    const res = await request(app).get(`/api/v1/admin/videos/${v.id}`).set(auth);
+    expect(res.status).toBe(200);
+    expect(res.body.video.title).toBe("Yangın");
+    expect(res.body.totalCompleted).toBe(2);
+    expect(res.body.companies.map((c: { company: { name: string } }) => c.company.name)).toEqual(["Beta Ltd.", "Örnek İnşaat A.Ş."]);
+    const [beta, ornek] = res.body.companies;
+    expect(beta.employees).toEqual([expect.objectContaining({ username: "beta.calisan", certificate: null })]);
+    expect(ornek.employees[0]).toMatchObject({ username: "ali", certificate: { certificateNumber: "AKK-2026-000001" } });
+
+    await prisma.video.update({ where: { id: v.id }, data: { status: VideoStatus.ARCHIVED } });
+    expect((await request(app).get(`/api/v1/admin/videos/${v.id}`).set(auth)).status).toBe(404);
+  });
+
+  it("başlık güncellenir; boş başlık ve boş istek reddedilir", async () => {
+    await setup();
+    const auth = await login("admin");
+    const v = await createVideo({ title: "Eski Başlık" });
+
+    const ok = await request(app).patch(`/api/v1/admin/videos/${v.id}`).set(auth).send({ title: "  Yeni Başlık  " });
+    expect(ok.status).toBe(200);
+    expect(ok.body.video.title).toBe("Yeni Başlık");
+
+    const empty = await request(app).patch(`/api/v1/admin/videos/${v.id}`).set(auth).send({ title: " " });
+    expect(empty.status).toBe(400);
+    expect(empty.body.error.details[0].message).toBe("Başlık en az 2 karakter olmalı.");
+    expect((await request(app).patch(`/api/v1/admin/videos/${v.id}`).set(auth).send({})).status).toBe(400);
+  });
+
+  it("kapak yüklenir ve değiştirilince eski dosya silinir; kaldırılabilir", async () => {
+    await setup();
+    const auth = await login("admin");
+    const v = await createVideo();
+
+    const first = await request(app).put(`/api/v1/admin/videos/${v.id}/cover`).set(auth).attach("cover", PNG, "kapak.png");
+    expect(first.status).toBe(200);
+    expect(first.body.video.coverUrl).toMatch(/^\/media\/covers\/.+\.png\?exp=/);
+    const firstKey = (await prisma.video.findUniqueOrThrow({ where: { id: v.id } })).coverImageKey!;
+    expect(existsSync(path.join(storageRoot, firstKey))).toBe(true);
+    expect((await request(app).get(first.body.video.coverUrl)).status).toBe(200);
+
+    await request(app).put(`/api/v1/admin/videos/${v.id}/cover`).set(auth).attach("cover", PNG, "yeni.png");
+    const secondKey = (await prisma.video.findUniqueOrThrow({ where: { id: v.id } })).coverImageKey!;
+    expect(secondKey).not.toBe(firstKey);
+    expect(existsSync(path.join(storageRoot, firstKey))).toBe(false);
+
+    const removed = await request(app).delete(`/api/v1/admin/videos/${v.id}/cover`).set(auth);
+    expect(removed.body.video.coverUrl).toBeNull();
+    expect(existsSync(path.join(storageRoot, secondKey))).toBe(false);
+  });
+
+  it("görsel olmayan dosya, çok büyük dosya ve dosyasız istek reddedilir", async () => {
+    await setup();
+    const auth = await login("admin");
+    const v = await createVideo();
+
+    const fake = await request(app).put(`/api/v1/admin/videos/${v.id}/cover`).set(auth).attach("cover", Buffer.from("merhaba"), "kapak.jpg");
+    expect(fake.status).toBe(400);
+    expect(fake.body.error.code).toBe("INVALID_IMAGE");
+
+    const big = Buffer.concat([PNG, Buffer.alloc(5 * 1024 * 1024)]);
+    const tooBig = await request(app).put(`/api/v1/admin/videos/${v.id}/cover`).set(auth).attach("cover", big, "buyuk.png");
+    expect(tooBig.status).toBe(413);
+
+    expect((await request(app).put(`/api/v1/admin/videos/${v.id}/cover`).set(auth)).status).toBe(400);
+    expect((await prisma.video.findUniqueOrThrow({ where: { id: v.id } })).coverImageKey).toBeNull();
+
+    expect((await request(app).put(`/api/v1/admin/videos/${v.id}/cover`).set(await login("yetkili")).attach("cover", PNG, "k.png")).status).toBe(403);
   });
 });
 

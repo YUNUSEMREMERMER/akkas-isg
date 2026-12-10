@@ -16,3 +16,21 @@ export const progressSchema = z.object({
     .min(0, "Konum negatif olamaz.")
     .max(24 * 60 * 60, "Konum geçersiz."),
 });
+
+export const updateVideoSchema = z
+  .object({
+    title: z
+      .string()
+      .trim()
+      .min(2, "Başlık en az 2 karakter olmalı.")
+      .max(200, "Başlık en fazla 200 karakter olabilir.")
+      .optional(),
+    description: z
+      .string()
+      .trim()
+      .max(2000, "Açıklama en fazla 2000 karakter olabilir.")
+      .transform((v) => v || null)
+      .nullable()
+      .optional(),
+  })
+  .refine((d) => d.title !== undefined || d.description !== undefined, { message: "Değiştirilecek bir alan gönderin." });

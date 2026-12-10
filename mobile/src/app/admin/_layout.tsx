@@ -8,6 +8,7 @@ export default function AdminStack() {
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="managers/new" options={{ title: "Yeni Firma Yetkilisi" }} />
       <Stack.Screen name="managers/[id]" options={{ title: "Firma Yetkilisi" }} />
+      <Stack.Screen name="videos/[id]" options={{ title: "Eğitim Videosu" }} />
     </Stack>
   );
 }

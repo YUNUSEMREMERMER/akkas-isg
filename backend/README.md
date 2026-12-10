@@ -171,9 +171,16 @@ Kurallar:
 | --- | --- | --- |
 | `GET` | `/admin/videos` | Liste (`?status=ACTIVE\|PASSIVE`, `?search=`, sayfalama). Her videoda `completedCount` |
 | `PATCH` | `/admin/videos/:id/status` | `{ status: "ACTIVE" \| "PASSIVE" }` |
+| `GET` | `/admin/videos/:id` | Detay: `{ video, totalCompleted, companies: [{ company, employees: [{ ..., completedAt, certificate }] }] }` |
+| `PATCH` | `/admin/videos/:id` | `{ title?, description? }` |
+| `PUT` | `/admin/videos/:id/cover` | Kapak yükle: `multipart/form-data`, alan adı `cover`; JPEG, PNG veya WebP, en fazla 5 MB |
+| `DELETE` | `/admin/videos/:id/cover` | Kapağı kaldır |
 | `DELETE` | `/admin/videos/:id` | Siler → 204 |
 
 - **Pasif** video çalışanlara görünmez; çalışanın ilerlemesi korunur, video tekrar aktif olunca kaldığı yerden devam eder.
+- Detay ekranında videoyu tamamlayan çalışanlar firma unvanına göre gruplanır; her çalışanda tamamlama tarihi ve sertifikası (oluşturulduysa) görünür.
+- Başlık değişince eğitim listeleri yeni başlığı gösterir. Daha önce verilmiş sertifikalardaki eğitim adı değişmez.
+- Kapak görselinin türü dosya uzantısına göre değil, dosyanın içeriğine bakılarak belirlenir. Kapak değiştirilince eski dosya sunucudan silinir.
 - **Silme** aslında arşivlemedir: video admin dahil herkesin listesinden kalkar ve geri alınamaz. İzleme kayıtları ve verilmiş sertifikalar korunur.
 
 ### Çalışan: video izleme (`EMPLOYEE`)
