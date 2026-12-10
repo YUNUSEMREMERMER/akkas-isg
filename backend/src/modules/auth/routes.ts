@@ -1,26 +1,24 @@
 import { Router } from "express";
-import { rateLimit } from "express-rate-limit";
 import { env } from "../../config/env.js";
 import { authenticate } from "../../middlewares/auth.js";
 import { validate, validated } from "../../middlewares/validate.js";
 import { changePasswordSchema, loginSchema, refreshSchema, registerSchema } from "./schemas.js";
 import * as auth from "./service.js";
+import { createLoginLimiters, createRegisterLimiter } from "./rateLimit.js";
 
 export const authRouter = Router();
 
-const attemptLimiter = () =>
-  rateLimit({
-    windowMs: env.LOGIN_RATE_LIMIT_WINDOW_MINUTES * 60 * 1000,
-    limit: env.LOGIN_RATE_LIMIT_MAX,
-    standardHeaders: "draft-8",
-    legacyHeaders: false,
-    skip: () => env.NODE_ENV === "test",
-    message: {
-      error: { code: "TOO_MANY_ATTEMPTS", message: "Çok fazla deneme yapıldı. Lütfen biraz sonra tekrar deneyin." },
-    },
-  });
-const loginLimiter = attemptLimiter();
-const registerLimiter = attemptLimiter();
+const loginLimiters = createLoginLimiters({
+  windowMs: env.LOGIN_RATE_LIMIT_WINDOW_MINUTES * 60 * 1000,
+  perAccount: env.LOGIN_RATE_LIMIT_MAX,
+  perIp: env.LOGIN_IP_RATE_LIMIT_MAX,
+  enabled: env.NODE_ENV !== "test",
+});
+const registerLimiter = createRegisterLimiter({
+  windowMs: env.LOGIN_RATE_LIMIT_WINDOW_MINUTES * 60 * 1000,
+  limit: env.REGISTER_RATE_LIMIT_MAX,
+  enabled: env.NODE_ENV !== "test",
+});
 
 /** POST /auth/register — çalışan kaydı; hesap yetkili onayına kadar "onay bekliyor" olur */
 authRouter.post("/register", registerLimiter, validate("body", registerSchema), async (req, res) => {
@@ -28,7 +26,7 @@ authRouter.post("/register", registerLimiter, validate("body", registerSchema), 
 });
 
 /** POST /auth/login — kullanıcı adı ve şifre ile giriş */
-authRouter.post("/login", loginLimiter, validate("body", loginSchema), async (req, res) => {
+authRouter.post("/login", ...loginLimiters, validate("body", loginSchema), async (req, res) => {
   const { username, password } = validated(req, "body", loginSchema);
   res.json(await auth.login(username, password));
 });

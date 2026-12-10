@@ -13,7 +13,13 @@ const envSchema = z.object({
     .string()
     .optional()
     .transform((v) => (v ? v.split(",").map((s) => s.trim()).filter(Boolean) : [])),
+  // Giriş denemesi sınırları (yalnızca başarısız denemeler sayılır)
+  // Aynı IP'den aynı kullanıcı adına:
   LOGIN_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(10),
+  // Aynı IP'den tüm kullanıcı adlarına toplam (ör. bir fabrikanın ortak internet bağlantısı):
+  LOGIN_IP_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(100),
+  // Aynı IP'den çalışan kaydı sayısı:
+  REGISTER_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(60),
   LOGIN_RATE_LIMIT_WINDOW_MINUTES: z.coerce.number().int().positive().default(15),
 
   // Medya dosyaları (videolar, kapak görselleri, sertifika PDF'leri) sunucudaki bu klasörde tutulur

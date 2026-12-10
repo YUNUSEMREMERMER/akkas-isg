@@ -46,8 +46,10 @@ ADMIN_PASSWORD='GucluSifre2026' npm run create-admin -- mehmet Mehmet Akkaş
 | `PORT` | `3000` | Sunucu portu |
 | `LOG_LEVEL` | `info` | Log seviyesi |
 | `CORS_ORIGINS` | boş | Virgülle ayrılmış izinli origin'ler (mobil için gerekmez) |
-| `LOGIN_RATE_LIMIT_MAX` | `10` | IP başına giriş denemesi sınırı |
-| `LOGIN_RATE_LIMIT_WINDOW_MINUTES` | `15` | Bu sınırın süresi (dakika) |
+| `LOGIN_RATE_LIMIT_MAX` | `10` | Aynı IP'den aynı kullanıcı adına başarısız giriş sınırı |
+| `LOGIN_IP_RATE_LIMIT_MAX` | `100` | Aynı IP'den toplam başarısız giriş sınırı |
+| `REGISTER_RATE_LIMIT_MAX` | `60` | Aynı IP'den çalışan kaydı sınırı |
+| `LOGIN_RATE_LIMIT_WINDOW_MINUTES` | `15` | Bu sınırların süresi (dakika) |
 | `SEED_ADMIN_*` | — | `db:seed` ile açılacak ilk admin bilgileri |
 | `STORAGE_DIR` | `./storage` | Video, kapak ve sertifika dosyalarının klasörü |
 | `MEDIA_SIGNING_SECRET` | — | Medya bağlantısı imza değeri, en az 32 karakter |
@@ -112,6 +114,7 @@ Kurallar:
 
 - Kullanıcı adı tüm sistemde benzersiz ve büyük/küçük harf duyarsızdır. `İ`, `I` ve `ı` aynı kabul edilir, böylece Türkçe/İngilizce klavye farkı girişi engellemez.
 - Şifre en az 8 karakter olur, harf ve rakam içerir.
+- Giriş denemesi sınırında yalnızca **başarısız** denemeler sayılır; başarılı girişler hak eksiltmez. Aynı IP'den aynı kullanıcı adına 15 dakikada 10 hatalı denemeden sonra o hesap için denemeler durur; diğer çalışanlar etkilenmez. Aynı IP'den toplam 100 hatalı denemeden sonra o IP'den tüm denemeler durur. Fabrikadaki çalışanlar aynı internet bağlantısını kullanabildiği için bu sınır yüksek tutulmuştur. Sınır aşılınca `429 TOO_MANY_ATTEMPTS` döner. Sayaçlar sunucu belleğindedir, sunucu yeniden başlatılınca sıfırlanır.
 - Hesap durumu yalnızca şifre doğruysa söylenir: onay bekleyen çalışana `ACCOUNT_PENDING`, pasif kullanıcıya `ACCOUNT_PASSIVE` döner.
 - `mustChangePassword` açıksa yalnızca `/auth/me`, `/auth/change-password` ve `/auth/logout` çalışır; diğer korumalı işlemler `PASSWORD_CHANGE_REQUIRED` döner.
 - Kullanıcının durumu her istekte veritabanından okunur; pasife alınan kullanıcı anında engellenir.
