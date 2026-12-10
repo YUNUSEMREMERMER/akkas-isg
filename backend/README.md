@@ -59,7 +59,7 @@ ADMIN_PASSWORD='GucluSifre2026' npm run create-admin -- mehmet Mehmet Akkaş
 | `PROGRESS_MAX_GAP_SECONDS` | `60` | Bu süreden uzun aralar izlenmiş sayılmaz |
 | `PROGRESS_CATCH_UP_RATIO` | `0.1` | Ağ gecikmesi payı |
 | `CERTIFICATE_NUMBER_PREFIX` | `AKK` | Sertifika numarası öneki |
-| `CERTIFICATE_LOGO_PATH` | boş | Sertifikaya basılacak logo (PNG/JPG); boşsa "AKKAŞ İSG" yazısı |
+| `CERTIFICATE_LOGO_PATH` | boş | Sertifikaya basılacak logo (PNG/JPG); boşsa `assets/logo/akkas-isg-logo.png` |
 | `TEST_DATABASE_URL` | `…/akkas_isg_test` | Testlerin kullanacağı veritabanı |
 
 ## Klasör yapısı

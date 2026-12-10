@@ -36,7 +36,7 @@ const envSchema = z.object({
 
   // Sertifika numarası öneki: AKK-2026-000001
   CERTIFICATE_NUMBER_PREFIX: z.string().regex(/^[A-Z0-9]{1,10}$/).default("AKK"),
-  // Sertifikanın sol üstüne basılacak logo (PNG veya JPG). Boşsa "AKKAŞ İSG" yazısı basılır.
+  // Sertifikanın sol üstüne basılacak logo (PNG veya JPG). Boşsa assets/logo/akkas-isg-logo.png kullanılır.
   CERTIFICATE_LOGO_PATH: z.string().optional(),
 
   // İzleme doğrulaması: bir videonun tamamlanmış sayılması için izlenmesi gereken oran

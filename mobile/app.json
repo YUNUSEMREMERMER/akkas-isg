@@ -14,7 +14,7 @@
     "android": {
       "package": "com.akkas.isg",
       "adaptiveIcon": {
-        "backgroundColor": "#1F3A5F",
+        "backgroundColor": "#FFFFFF",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -39,8 +39,8 @@
         "expo-splash-screen",
         {
           "image": "./assets/splash-icon.png",
-          "imageWidth": 160,
-          "backgroundColor": "#1F3A5F"
+          "imageWidth": 200,
+          "backgroundColor": "#FFFFFF"
         }
       ]
     ],

@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { StyleSheet, Text, View, type TextInputInstance } from "react-native";
+import { Image, StyleSheet, Text, View, type TextInputInstance } from "react-native";
 import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/auth/AuthProvider";
@@ -45,7 +45,13 @@ export default function LoginScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       <View style={[styles.hero, { paddingTop: insets.top + spacing.xxl }]}>
-        <Text style={styles.brand}>AKKAŞ İSG</Text>
+        <Image
+          source={require("../../assets/logo.png")}
+          style={styles.logo}
+          resizeMode="contain"
+          accessibilityRole="image"
+          accessibilityLabel="AKKAŞ İSG"
+        />
         <Text style={styles.tagline}>İş Sağlığı ve Güvenliği Eğitimleri</Text>
       </View>
       <Screen>
@@ -86,13 +92,17 @@ export default function LoginScreen() {
 
 const styles = StyleSheet.create({
   hero: {
-    backgroundColor: colors.primary,
-    paddingBottom: spacing.xxl,
+    backgroundColor: colors.surface,
+    paddingBottom: spacing.xl,
     paddingHorizontal: spacing.xl,
-    gap: spacing.xs,
+    alignItems: "center",
+    gap: spacing.md,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.border,
   },
-  brand: { color: colors.white, fontSize: 32, fontWeight: "800", letterSpacing: 1 },
-  tagline: { color: colors.accent, fontSize: font.md, fontWeight: "600" },
+  // logo.png: 960 × 347
+  logo: { width: 240, height: 87 },
+  tagline: { color: colors.textMuted, fontSize: font.md, fontWeight: "600" },
   note: { color: colors.textMuted, fontSize: font.sm, textAlign: "center" },
   divider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border, marginVertical: spacing.sm },
 });

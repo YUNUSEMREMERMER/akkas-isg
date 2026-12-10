@@ -4,7 +4,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 /**
- * Sertifika PDF şablonu. Tasarımın tamamı bu dosyadadır; logo yolu ortam değişkeniyle verilir.
+ * Sertifika PDF şablonu. Tasarımın tamamı bu dosyadadır. Logo varsayılan olarak assets/logo içindedir;
+ * ortam değişkeniyle (CERTIFICATE_LOGO_PATH) başka bir dosya verilebilir.
  * Türkçe karakterler için Inter yazı tipi kullanılır (assets/fonts, SIL Open Font License).
  */
 
@@ -20,18 +21,20 @@ export interface CertificatePdfData {
   logoPath?: string;
 }
 
-/** assets/fonts klasörü: hem kaynak koddan (src/lib) hem derlenmiş koddan (dist/src/lib) bulunur. */
-function findFontsDir(): string {
+/** assets klasörü: hem kaynak koddan (src/lib) hem derlenmiş koddan (dist/src/lib) bulunur. */
+function findAssetsDir(): string {
   let dir = path.dirname(fileURLToPath(import.meta.url));
   for (let i = 0; i < 5; i++) {
-    const candidate = path.join(dir, "assets", "fonts");
-    if (existsSync(path.join(candidate, "Inter-Regular.ttf"))) return candidate;
+    const candidate = path.join(dir, "assets");
+    if (existsSync(path.join(candidate, "fonts", "Inter-Regular.ttf"))) return candidate;
     dir = path.dirname(dir);
   }
   throw new Error("Sertifika yazı tipleri bulunamadı (assets/fonts).");
 }
 
-const FONTS_DIR = findFontsDir();
+const ASSETS_DIR = findAssetsDir();
+const FONTS_DIR = path.join(ASSETS_DIR, "fonts");
+export const DEFAULT_LOGO_PATH = path.join(ASSETS_DIR, "logo", "akkas-isg-logo.png");
 const FONT = {
   regular: path.join(FONTS_DIR, "Inter-Regular.ttf"),
   semibold: path.join(FONTS_DIR, "Inter-SemiBold.ttf"),
@@ -98,9 +101,10 @@ export function renderCertificatePdf(data: CertificatePdfData): Promise<Buffer> 
     doc.lineWidth(6).strokeColor(COLOR.primary).rect(24, 24, W - 48, H - 48).stroke();
     doc.lineWidth(1).strokeColor(COLOR.accent).rect(38, 38, W - 76, H - 76).stroke();
 
-    // Logo (yoksa yazı)
-    if (data.logoPath && existsSync(data.logoPath)) {
-      doc.image(data.logoPath, contentX, 62, { fit: [160, 60] });
+    // Logo (bulunamazsa yazı)
+    const logoPath = data.logoPath || DEFAULT_LOGO_PATH;
+    if (existsSync(logoPath)) {
+      doc.image(logoPath, contentX, 58, { fit: [180, 65] });
     } else {
       doc.font("bold").fontSize(20).fillColor(COLOR.primary).text("AKKAŞ İSG", contentX, 72);
     }
