@@ -1,4 +1,5 @@
 import { Platform } from "react-native";
+import { File as ExpoFile } from "expo-file-system";
 import { request } from "./client";
 import type { Company, Page, UserStatus } from "./types";
 
@@ -104,12 +105,9 @@ export const adminApi = {
     if (Platform.OS === "web" && image.file) {
       form.append("cover", image.file);
     } else {
-      // React Native'de dosya { uri, name, type } nesnesiyle eklenir
-      form.append("cover", {
-        uri: image.uri,
-        name: image.fileName ?? "kapak.jpg",
-        type: image.mimeType ?? "image/jpeg",
-      } as unknown as Blob);
+      // Expo'nun fetch'i dosya parçası olarak Blob arayüzünü uygulayan nesne bekler;
+      // React Native'in { uri, name, type } biçimini desteklemez.
+      form.append("cover", new ExpoFile(image.uri) as unknown as Blob, image.fileName ?? "kapak.jpg");
     }
     return request<{ video: AdminVideo }>(`/admin/videos/${id}/cover`, { method: "PUT", body: form });
   },

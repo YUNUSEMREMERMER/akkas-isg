@@ -65,7 +65,9 @@ async function send(path: string, opts: RequestOptions, accessToken?: string): P
       headers,
       body: opts.body === undefined ? undefined : isForm ? (opts.body as FormData) : JSON.stringify(opts.body),
     });
-  } catch {
+  } catch (err) {
+    // Asıl hata geliştirme konsolunda görünsün (ör. desteklenmeyen istek gövdesi)
+    console.warn(`İstek gönderilemedi: ${opts.method ?? "GET"} ${path}`, err);
     throw new ApiError(0, "NETWORK_ERROR", NETWORK_ERROR_MESSAGE);
   }
 }

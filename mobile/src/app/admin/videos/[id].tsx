@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Image, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
+import { ActivityIndicator, Image, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
 import { Ionicons } from "@expo/vector-icons";
@@ -10,6 +10,7 @@ import { Badge, ErrorState, Loading } from "@/components/list";
 import { Banner, Button, LinkText, TextField } from "@/components/ui";
 import { confirm } from "@/lib/confirm";
 import { formatDate, formatDuration } from "@/lib/format";
+import { prepareCoverImage } from "@/lib/image";
 import { colors, font, radius, spacing } from "@/theme";
 
 type Message = { kind: "success" | "error"; text: string };
@@ -83,7 +84,16 @@ export default function AdminVideoDetailScreen() {
     });
     if (result.canceled || !result.assets[0]) return;
     const a = result.assets[0];
-    cover.mutate({ uri: a.uri, mimeType: a.mimeType, fileName: a.fileName, file: a.file });
+    if (Platform.OS === "web") {
+      cover.mutate({ uri: a.uri, mimeType: a.mimeType, fileName: a.fileName, file: a.file });
+      return;
+    }
+    try {
+      const uri = await prepareCoverImage(a.uri, a.width);
+      cover.mutate({ uri, mimeType: "image/jpeg", fileName: "kapak.jpg" });
+    } catch {
+      setMessage({ kind: "error", text: "Seçilen görsel işlenemedi. Lütfen başka bir görsel deneyin." });
+    }
   }
 
   function onSaveTitle() {
