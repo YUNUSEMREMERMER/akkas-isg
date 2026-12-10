@@ -42,8 +42,8 @@ const FONT = {
 };
 
 const COLOR = {
-  primary: "#1F3A5F",
-  accent: "#B8862B",
+  primary: "#18552C",
+  accent: "#23874E",
   text: "#1E2430",
   muted: "#5B6472",
 };

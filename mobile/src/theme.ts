@@ -1,13 +1,13 @@
-/** Uygulama renkleri ve ölçüleri. Sertifika tasarımıyla aynı renkler kullanılır. */
+/** Uygulama renkleri ve ölçüleri. Renkler logodan alınmıştır; sertifika tasarımında da aynıları kullanılır. */
 export const colors = {
-  primary: "#1F3A5F",
-  primaryDark: "#162B47",
-  accent: "#B8862B",
-  background: "#F4F6F9",
+  primary: "#18552C",
+  primaryDark: "#10401F",
+  accent: "#23874E",
+  background: "#F3F6F4",
   surface: "#FFFFFF",
   text: "#1E2430",
   textMuted: "#5B6472",
-  border: "#D9DEE5",
+  border: "#D7DFDA",
   danger: "#C0392B",
   dangerBg: "#FDECEA",
   success: "#1E7E4A",
