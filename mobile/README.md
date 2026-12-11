@@ -81,6 +81,30 @@ __tests__/                Birim testleri
 - Degradeler `expo-linear-gradient`, ilerleme halkası ve yumuşak ışık `react-native-svg` ile çizilir. Kapak görseli olmayan videolarda videoya özgü sabit bir degrade gösterilir (`VideoCover`).
 - Gölgeler `shadow(colors, seviye)` ile verilir; koyu temada gölge görünmediği için kartlar ince bir kenarla ayrılır.
 
+## Kendi derlemeyle test (iOS simülatörü / Android emülatörü)
+
+Uygulama simgesi ve sistem açılış ekranı Expo Go'da görünmez; bunları görmek için uygulamanın kendi derlemesi gerekir. Mac'te ücretsiz olarak simülatör ve emülatörde denenebilir.
+
+**Bir kez kurulacaklar**
+- iOS: App Store'dan güncel **Xcode** (Expo SDK 58, iOS 27 SDK ister). Xcode'u bir kez açıp ek bileşenleri ve bir iOS simülatörünü yükleyin. CocoaPods yoksa ilk derlemede Expo CLI kurmayı önerir.
+- Android: **Android Studio**. Kurulumda Android SDK'yı seçin; *Device Manager* ile bir emülatör (ör. Pixel, güncel Android) oluşturun. `~/.zshrc` dosyasına:
+  ```
+  export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
+  export ANDROID_HOME="$HOME/Library/Android/sdk"
+  export PATH="$PATH:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools"
+  ```
+
+**Derleme ve çalıştırma** (`mobile` klasöründe, backend çalışırken)
+```
+npm run build:ios        # simülatörü açar, derleyip kurar
+npm run build:android    # emülatör açıkken derleyip kurar
+```
+İlk derleme 5–15 dakika sürer; sonrakiler daha hızlıdır. Komutlar `ios/` ve `android/` klasörlerini üretir; bunlar git'e girmez ve her zaman `app.json`'dan yeniden üretilebilir. Simge veya açılış ekranı değişince güncel hâlini görmek için `npx expo prebuild --clean` ile klasörleri yeniden üretin, ardından derleyin.
+
+**Backend adresi:** `.env.local` dosyasındaki `EXPO_PUBLIC_API_URL` için Mac'in yerel ağ IP adresini kullanın (telefondaki Expo Go ayarıyla aynı). Bu adres hem iOS simülatöründe hem Android emülatöründe çalışır; emülatörde `localhost` emülatörün kendisini gösterir. Hata ayıklama derlemeleri `http` bağlantısına izin verir; mağaza derlemesi `https` adresli sunucu ister.
+
+**Kontrol listesi:** ana ekrandaki simge ve adı, açılış ekranı (koyu yeşil, ortada A), ardından logo ve telif yazılı ekran, giriş ekranına geçiş; Android'de uzun basınca simge şekli ve Ayarlar > Duvar kâğıdı ve stil'de tema simgesi.
+
 ## Açılış ekranı
 
 - Uygulama simgesi de aynı koyu yeşil degrade zeminde A'dır (`assets/icon.png`, Android: `android-icon-background.png` + `android-icon-foreground.png`).
