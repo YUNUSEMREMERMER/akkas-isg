@@ -241,7 +241,7 @@ export function Button({ title, onPress, variant = "primary", icon, iconRight, l
       disabled={inactive}
       style={({ pressed }) => [
         variant === "primary" && styles.primaryShadow,
-        { borderRadius: radius.lg },
+        { borderRadius: radius.lg - 4 },
         pressed && { transform: [{ scale: 0.98 }] },
         inactive && { opacity: 0.6 },
       ]}
@@ -378,9 +378,11 @@ const useStyles = makeStyles((colors) => ({
     borderWidth: colors.shadow === "#000000" ? 1 : 0,
     borderColor: colors.border,
   },
-  heroShadow: { borderRadius: radius.xl - 2, ...shadow(colors, 3) },
+  // Gölgeli katmanların düz zemini: iOS gölgeyi verimli hesaplasın diye (degrade üstünü kaplar)
+  heroShadow: { borderRadius: radius.xl - 2, backgroundColor: colors.heroMid, ...shadow(colors, 3) },
   hero: { borderRadius: radius.xl - 2, padding: spacing.xl - 2, overflow: "hidden", gap: spacing.md },
   primaryShadow: {
+    backgroundColor: colors.primary,
     shadowColor: colors.primary,
     shadowOffset: { width: 0, height: 10 },
     shadowRadius: 12,
