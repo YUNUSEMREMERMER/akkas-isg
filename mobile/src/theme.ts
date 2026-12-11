@@ -15,11 +15,13 @@ const light = {
   /** Zemin üzerindeki vurgulu yazı ve simgeler: başlıklar, bağlantılar, ikincil butonlar */
   tint: "#18552C",
   accent: "#23874E",
-  background: "#F3F6F4",
+  background: "#F4F7F5",
   surface: "#FFFFFF",
-  text: "#1E2430",
-  textMuted: "#5B6472",
-  border: "#D7DFDA",
+  /** Form alanları ve ikincil zeminler */
+  surfaceAlt: "#F0F5F1",
+  text: "#14201A",
+  textMuted: "#56665D",
+  border: "#DCE5DF",
   danger: "#C0392B",
   dangerFill: "#C0392B",
   dangerBg: "#FDECEA",
@@ -36,6 +38,16 @@ const light = {
   /** Oynatıcıda izlenmiş (sarılabilir) bölüm */
   trackAllowed: "#B5CDBE",
   white: "#FFFFFF",
+  /** Gölge rengi */
+  shadow: "#0B2E1B",
+  /** Degrade kahraman kartları (koyu yeşil → yeşil) */
+  heroFrom: "#0B2E1B",
+  heroMid: "#17502F",
+  heroTo: "#237D49",
+  /** Degrade kart üzerindeki açık yeşil etiket */
+  heroLabel: "#9FE3BB",
+  /** İlerleme halkası, onay işaretleri gibi parlak vurgu */
+  mint: "#6FD39A",
 };
 
 export type Colors = typeof light;
@@ -45,8 +57,9 @@ const dark: Colors = {
   header: "#16301F",
   tint: "#6FD39A",
   accent: "#2A8F57",
-  background: "#0F1411",
-  surface: "#1A211D",
+  background: "#0D1310",
+  surface: "#18201B",
+  surfaceAlt: "#212A24",
   text: "#E6ECE8",
   textMuted: "#9BA8A1",
   border: "#2E3833",
@@ -63,6 +76,12 @@ const dark: Colors = {
   placeholder: "#4A5650",
   trackAllowed: "#3D5446",
   white: "#FFFFFF",
+  shadow: "#000000",
+  heroFrom: "#0A2416",
+  heroMid: "#123F26",
+  heroTo: "#1C6438",
+  heroLabel: "#9FE3BB",
+  mint: "#6FD39A",
 };
 
 export const palettes = { light, dark };
@@ -70,9 +89,33 @@ export type Scheme = keyof typeof palettes;
 
 export const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 };
 
-export const radius = { sm: 6, md: 10, lg: 14 };
+export const radius = { sm: 10, md: 16, lg: 22, xl: 28, pill: 999 };
 
-export const font = { sm: 13, md: 15, lg: 17, xl: 22, xxl: 28 };
+export const font = { xs: 12, sm: 13, md: 15, lg: 17, xl: 20, xxl: 26, display: 32 };
+
+/**
+ * Yazı tipi: Plus Jakarta Sans. Android'de kalınlık fontWeight ile seçilemediği için
+ * her kalınlığın ayrı bir ailesi vardır; stillerde fontWeight yerine bunlar kullanılır.
+ */
+export const fonts = {
+  regular: "PlusJakartaSans_400Regular",
+  medium: "PlusJakartaSans_500Medium",
+  semibold: "PlusJakartaSans_600SemiBold",
+  bold: "PlusJakartaSans_700Bold",
+  extrabold: "PlusJakartaSans_800ExtraBold",
+};
+
+/** Yumuşak gölge: 1 kartlar, 2 yüzen menü ve kahraman kartlar, 3 belirgin. */
+export function shadow(colors: Colors, level: 1 | 2 | 3 = 1) {
+  const s = { 1: [6, 20, 0.07, 3], 2: [12, 32, 0.16, 8], 3: [16, 40, 0.26, 12] }[level] as [number, number, number, number];
+  return {
+    shadowColor: colors.shadow,
+    shadowOffset: { width: 0, height: s[0] },
+    shadowRadius: s[1] / 2,
+    shadowOpacity: s[2],
+    elevation: s[3],
+  };
+}
 
 /* ---------------------------------------------------------------------------------------------
  * Tema seçimi: "system" telefonun ayarını izler; "light"/"dark" sabitler. Seçim cihazda saklanır.

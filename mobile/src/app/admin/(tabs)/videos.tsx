@@ -1,17 +1,18 @@
 import { useState } from "react";
-import { Image, Pressable, StyleSheet, Switch, Text, View } from "react-native";
+import { Pressable, Switch, Text, View } from "react-native";
 import { router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { adminApi, type AdminVideo, type VideoStatus } from "@/api/admin";
-import { absoluteUrl, ApiError } from "@/api/client";
+import { ApiError } from "@/api/client";
 import { Badge, EmptyState, FilterChips, nextPageParam, PagedList, SearchBar } from "@/components/list";
-import { Banner } from "@/components/ui";
+import { Banner, PageHeader } from "@/components/ui";
+import { VideoCover } from "@/components/VideoCover";
 import { confirm } from "@/lib/confirm";
 import { formatDuration } from "@/lib/format";
 import { useI18n, type TKey } from "@/i18n";
 import { useDebounced } from "@/lib/useDebounced";
-import { font, makeStyles, radius, spacing, useTheme } from "@/theme";
+import { font, fonts, makeStyles, radius, shadow, spacing, useTheme } from "@/theme";
 
 type StatusFilter = "ALL" | VideoStatus;
 const FILTERS: { value: StatusFilter; label: TKey }[] = [
@@ -66,9 +67,11 @@ export default function AdminVideosScreen() {
 
   return (
     <PagedList
+      tab
       query={query}
       header={
         <View style={{ gap: spacing.md }}>
+          <PageHeader title={t("admin.videosTitle")} />
           {error ? <Banner>{error}</Banner> : null}
           <SearchBar value={search} onChangeText={setSearch} placeholder={t("admin.videoSearch")} />
           <FilterChips<StatusFilter> options={FILTERS.map((f) => ({ value: f.value, label: t(f.label) }))} value={status} onChange={setStatus} />
@@ -114,17 +117,11 @@ function VideoRow({
   return (
     <Pressable
       onPress={() => router.push({ pathname: "/admin/videos/[id]", params: { id: video.id } })}
-      style={({ pressed }) => [styles.card, (busy || pressed) && { opacity: 0.6 }]}
+      style={({ pressed }) => [styles.card, busy && { opacity: 0.6 }, pressed && { transform: [{ scale: 0.985 }] }]}
       accessibilityRole="button"
       accessibilityLabel={t("admin.videoDetails", { title: video.title })}
     >
-      {video.coverUrl ? (
-        <Image source={{ uri: absoluteUrl(video.coverUrl) }} style={styles.cover} accessibilityIgnoresInvertColors />
-      ) : (
-        <View style={[styles.cover, styles.coverPlaceholder]}>
-          <Ionicons name="play" size={22} color={colors.white} />
-        </View>
-      )}
+      <VideoCover id={video.id} coverUrl={video.coverUrl} style={styles.cover} iconSize={24} />
       <View style={{ flex: 1, gap: 4 }}>
         <Text style={styles.title} numberOfLines={2}>
           {video.title}
@@ -151,17 +148,17 @@ function VideoRow({
 const useStyles = makeStyles((colors) => ({
   card: {
     flexDirection: "row",
-    gap: spacing.md,
+    gap: spacing.md + 2,
     alignItems: "center",
     backgroundColor: colors.surface,
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
     padding: spacing.md,
-    borderWidth: StyleSheet.hairlineWidth,
+    ...shadow(colors, 1),
+    borderWidth: colors.shadow === "#000000" ? 1 : 0,
     borderColor: colors.border,
   },
-  cover: { width: 72, height: 48, borderRadius: radius.sm, backgroundColor: colors.border },
-  coverPlaceholder: { backgroundColor: colors.primary, alignItems: "center", justifyContent: "center" },
-  title: { fontSize: font.md, fontWeight: "600", color: colors.text },
-  meta: { fontSize: font.sm, color: colors.textMuted },
+  cover: { width: 92, height: 72, borderRadius: radius.md },
+  title: { fontSize: font.md, fontFamily: fonts.bold, color: colors.text },
+  meta: { fontFamily: fonts.regular, fontSize: font.sm, color: colors.textMuted },
   actions: { alignItems: "center", gap: spacing.md },
 }));

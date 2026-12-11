@@ -8,7 +8,7 @@ import { TemporaryPasswordCard } from "@/components/TemporaryPasswordCard";
 import { Banner, Button, Card, Screen, TextField } from "@/components/ui";
 import { tBold, useI18n } from "@/i18n";
 import { collectErrors, passwordHint, passwordProblem, required } from "@/lib/validation";
-import { font, makeStyles, spacing, useTheme } from "@/theme";
+import { font, fonts, makeStyles, spacing, useTheme } from "@/theme";
 
 export default function NewManagerScreen() {
   const { colors } = useTheme();
@@ -129,8 +129,8 @@ export default function NewManagerScreen() {
 }
 
 const useStyles = makeStyles((colors) => ({
-  section: { fontSize: font.lg, fontWeight: "700", color: colors.tint, marginTop: spacing.sm },
-  text: { fontSize: font.md, color: colors.text, lineHeight: 22 },
+  section: { fontSize: font.lg, fontFamily: fonts.extrabold, color: colors.text, marginTop: spacing.sm },
+  text: { fontFamily: fonts.regular, fontSize: font.md, color: colors.text, lineHeight: 22 },
   switchRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.md },
-  switchLabel: { flex: 1, fontSize: font.md, color: colors.text },
+  switchLabel: { fontFamily: fonts.regular, flex: 1, fontSize: font.md, color: colors.text },
 }));

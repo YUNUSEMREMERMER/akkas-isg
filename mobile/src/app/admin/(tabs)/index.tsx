@@ -5,7 +5,7 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { adminApi } from "@/api/admin";
 import { managerBadge } from "@/components/badges";
 import { EmptyState, FilterChips, ListRow, nextPageParam, PagedList, SearchBar } from "@/components/list";
-import { Button } from "@/components/ui";
+import { Avatar, Button, IconButton, PageHeader } from "@/components/ui";
 import { useI18n, type TKey } from "@/i18n";
 import { useDebounced } from "@/lib/useDebounced";
 import { spacing } from "@/theme";
@@ -33,15 +33,21 @@ export default function ManagersScreen() {
 
   return (
     <PagedList
+      tab
       query={query}
       header={
         <View style={{ gap: spacing.md }}>
+          <PageHeader
+            title={t("admin.managersTitle")}
+            right={<IconButton icon="add" label={t("admin.newManager")} onPress={() => router.push("/admin/managers/new")} />}
+          />
           <SearchBar value={search} onChangeText={setSearch} placeholder={t("admin.managerSearch")} />
           <FilterChips<StatusFilter> options={FILTERS.map((f) => ({ value: f.value, label: t(f.label) }))} value={status} onChange={setStatus} />
         </View>
       }
       renderItem={({ item }) => (
         <ListRow
+          leading={<Avatar name={`${item.firstName} ${item.lastName}`} size={42} />}
           title={`${item.firstName} ${item.lastName}`}
           subtitle={`${item.company.name} · ${item.company.code}\n@${item.username}`}
           right={managerBadge(item)}

@@ -12,7 +12,7 @@ import { confirm } from "@/lib/confirm";
 import { formatDate, formatDuration } from "@/lib/format";
 import { prepareCoverImage } from "@/lib/image";
 import { t as translate, useI18n } from "@/i18n";
-import { font, makeStyles, radius, spacing, useTheme } from "@/theme";
+import { font, fonts, makeStyles, radius, spacing, useTheme } from "@/theme";
 
 type Message = { kind: "success" | "error"; text: string };
 const errorText = (err: unknown) => (err instanceof ApiError ? err.message : translate("common.unexpectedError"));
@@ -203,7 +203,7 @@ export default function AdminVideoDetailScreen() {
       <Completions detail={detail} />
 
       <View style={{ marginTop: spacing.lg }}>
-        <Button title={t("admin.deleteVideo")} variant="danger" onPress={() => void onDelete()} loading={remove.isPending} />
+        <Button title={t("admin.deleteVideo")} variant="dangerSoft" onPress={() => void onDelete()} loading={remove.isPending} />
       </View>
     </ScrollView>
   );
@@ -271,7 +271,7 @@ const useStyles = makeStyles((colors) => ({
     minHeight: 36,
     justifyContent: "center",
   },
-  coverButtonText: { color: colors.white, fontSize: font.sm, fontWeight: "600" },
+  coverButtonText: { color: colors.white, fontSize: font.sm, fontFamily: fonts.semibold },
   statusRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -282,9 +282,9 @@ const useStyles = makeStyles((colors) => ({
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
   },
-  label: { fontSize: font.md, fontWeight: "600", color: colors.text },
-  meta: { fontSize: font.sm, color: colors.textMuted, fontWeight: "400" },
-  section: { fontSize: font.lg, fontWeight: "700", color: colors.tint },
+  label: { fontSize: font.md, fontFamily: fonts.semibold, color: colors.text },
+  meta: { fontSize: font.sm, color: colors.textMuted, fontFamily: fonts.regular },
+  section: { fontSize: font.lg, fontFamily: fonts.extrabold, color: colors.text },
   companyCard: {
     backgroundColor: colors.surface,
     borderRadius: radius.md,
@@ -294,7 +294,7 @@ const useStyles = makeStyles((colors) => ({
     borderColor: colors.border,
   },
   companyHead: { flexDirection: "row", alignItems: "center", gap: spacing.md },
-  companyName: { fontSize: font.md, fontWeight: "700", color: colors.text },
+  companyName: { fontSize: font.md, fontFamily: fonts.bold, color: colors.text },
   employee: {
     flexDirection: "row",
     alignItems: "center",
@@ -303,5 +303,5 @@ const useStyles = makeStyles((colors) => ({
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: colors.border,
   },
-  employeeName: { fontSize: font.md, color: colors.text, fontWeight: "500" },
+  employeeName: { fontSize: font.md, color: colors.text, fontFamily: fonts.medium },
 }));

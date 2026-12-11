@@ -2,7 +2,7 @@ import { Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import type { CertificateRef, Progress } from "@/api/company";
 import { useI18n } from "@/i18n";
-import { font, makeStyles, spacing, useTheme } from "@/theme";
+import { font, fonts, makeStyles, spacing, useTheme } from "@/theme";
 
 /** Tamamlanan eğitimde sertifika durumu: hazır mı, yöneticiden mi bekleniyor. */
 export function CertificateStatus({ progress, certificate }: { progress: Progress; certificate: CertificateRef | null }) {
@@ -28,5 +28,5 @@ export function CertificateStatus({ progress, certificate }: { progress: Progres
 
 const useStyles = makeStyles((colors) => ({
   row: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
-  text: { fontSize: font.sm, fontWeight: "600", flexShrink: 1 },
+  text: { fontSize: font.sm, fontFamily: fonts.semibold, flexShrink: 1 },
 }));

@@ -92,7 +92,9 @@ export const en: Messages = {
   },
 
   auth: {
-    tagline: "Occupational Health and Safety Training",
+    welcomeBack: "Welcome back",
+    signInSubtitle: "Sign in to your account",
+    heroText: "Watch your occupational health and safety trainings and get certified.",
     signIn: "Sign In",
     forgotPassword: "If you forgot your password, please contact your manager.",
     areYouEmployee: "Are you a company employee?",
@@ -121,7 +123,6 @@ export const en: Messages = {
   },
 
   profile: {
-    role: "Role",
     companyInfo: "Company Information",
     changePassword: "Change Password",
     signOut: "Sign Out",
@@ -204,6 +205,10 @@ export const en: Messages = {
   },
 
   manager: {
+    companyCodeLabel: "YOUR COMPANY CODE",
+    shareShort: "Share Code",
+    quickIssue: { one: "Create {count} certificate at once", other: "Create {count} certificates at once" },
+    quickIssueSub: "Completed trainings are ready",
     home: "Home",
     employees: "Employees",
     certificates: "Certificates",
@@ -217,7 +222,6 @@ export const en: Messages = {
     passiveEmployees: "Inactive employees",
     companyCodeInfo:
       "Your employees download the app and register by entering this code. Once you approve their registration, they can start the trainings.",
-    shareCode: "Share Company Code",
     shareMessage: "Download the AKKAŞ İSG app and register using \"Register with your company code\". Our company code: {code}",
     pendingFilter: "Pending",
     employeeSearch: "First name, last name or username",
@@ -272,6 +276,13 @@ export const en: Messages = {
   },
 
   employee: {
+    progressLabel: "YOUR PROGRESS",
+    progressText: "{done} completed, {left} to go",
+    allDone: "You completed all trainings!",
+    certificatesReady: { one: "{count} certificate ready", other: "{count} certificates ready" },
+    yourTrainings: "Your trainings",
+    trainingCount: { one: "{count} training", other: "{count} trainings" },
+    certificateReadyLink: "Certificate ready",
     trainings: "Trainings",
     myCertificates: "My Certificates",
     training: "Training",
@@ -303,10 +314,11 @@ export const en: Messages = {
   },
 
   certificate: {
+    completedTraining: "COMPLETED TRAINING",
+    completedShort: "Completed",
+    issuedShort: "Issued",
     heading: "CERTIFICATE",
     trainingDuration: "Training duration",
-    completedDate: "Completion date",
-    issuedDate: "Issue date",
     issuer: "Issued by",
     pdfFailed: "The PDF could not be opened. Check your internet connection and try again.",
     viewPdf: "View PDF",

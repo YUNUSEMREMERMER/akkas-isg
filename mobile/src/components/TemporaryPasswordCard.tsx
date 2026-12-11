@@ -3,7 +3,7 @@ import { Text, View } from "react-native";
 import * as Clipboard from "expo-clipboard";
 import { Button, Card } from "@/components/ui";
 import { useI18n } from "@/i18n";
-import { font, makeStyles, radius, spacing, useTheme } from "@/theme";
+import { font, fonts, makeStyles, radius, spacing, useTheme } from "@/theme";
 
 /**
  * Sistemin ürettiği geçici şifre yalnızca bir kez gösterilir; sunucuda düz metin olarak saklanmaz.
@@ -40,10 +40,10 @@ export function TemporaryPasswordCard({ username, password }: { username: string
 }
 
 const useStyles = makeStyles((colors) => ({
-  title: { fontSize: font.lg, fontWeight: "700", color: colors.tint },
+  title: { fontSize: font.lg, fontFamily: fonts.bold, color: colors.tint },
   row: { gap: 2 },
-  label: { fontSize: font.sm, color: colors.textMuted },
-  value: { fontSize: font.lg, color: colors.text, fontWeight: "600" },
+  label: { fontFamily: fonts.regular, fontSize: font.sm, color: colors.textMuted },
+  value: { fontSize: font.lg, color: colors.text, fontFamily: fonts.semibold },
   password: {
     fontFamily: "monospace",
     letterSpacing: 1,
@@ -53,5 +53,5 @@ const useStyles = makeStyles((colors) => ({
     paddingVertical: spacing.xs,
     alignSelf: "flex-start",
   },
-  note: { fontSize: font.sm, color: colors.textMuted, lineHeight: 19 },
+  note: { fontFamily: fonts.regular, fontSize: font.sm, color: colors.textMuted, lineHeight: 19 },
 }));

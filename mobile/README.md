@@ -73,6 +73,14 @@ __tests__/                Birim testleri
 - Sunucuya her istekte `Accept-Language` gönderilir; hata mesajları seçili dilde gelir.
 - Eğitim videolarının başlık ve açıklamaları admin'in girdiği gibi gösterilir. Sertifika PDF'i her zaman Türkçedir.
 
+## Tasarım (v2)
+
+- Yazı tipi **Plus Jakarta Sans** (`@expo-google-fonts/plus-jakarta-sans`). Android'de kalınlık `fontWeight` ile seçilemediği için stillerde her kalınlığın ailesi kullanılır: `fontFamily: fonts.bold` (`regular`, `medium`, `semibold`, `bold`, `extrabold`). Yazı tipleri açılışta `PreferencesGate` içinde yüklenir.
+- Ortak parçalar `src/components/ui.tsx` içindedir: `Button` (degrade, basınca hafif küçülme ve titreşim), `TextField` (simgeli, odakta yeşil kenar), `Card` (gölgeli), `HeroCard` (koyu yeşil degrade kart), `PageHeader` (sekme ekranlarının büyük başlığı), `IconBox`, `Avatar`, `IconButton`.
+- Sekme ekranlarında üst çubuk yoktur; başlığı ekran kendisi çizer (`PageHeader`) ve alt menü ekranın üstünde yüzer (`FloatingTabBar`). Sekme ekranlarının içeriği altta `TAB_BAR_SPACE` kadar boşluk bırakır: `Screen` ve `PagedList`'e `tab` verilir.
+- Degradeler `expo-linear-gradient`, ilerleme halkası ve yumuşak ışık `react-native-svg` ile çizilir. Kapak görseli olmayan videolarda videoya özgü sabit bir degrade gösterilir (`VideoCover`).
+- Gölgeler `shadow(colors, seviye)` ile verilir; koyu temada gölge görünmediği için kartlar ince bir kenarla ayrılır.
+
 ## Koyu tema
 
 - Uygulama telefonun açık/koyu ayarını izler. Profil > Görünüm bölümünden **Sistem / Açık / Koyu** seçilebilir; seçim cihazda saklanır.

@@ -1,3 +1,4 @@
+import { fonts } from "@/theme";
 import { Fragment, useSyncExternalStore, type ReactNode } from "react";
 import { Text } from "react-native";
 import { getLocales } from "expo-localization";
@@ -73,7 +74,7 @@ export function tBold(key: TKey, params: TParams): ReactNode[] {
     const name = /^\{(\w+)\}$/.exec(part)?.[1];
     if (name && name in params) {
       return (
-        <Text key={i} style={{ fontWeight: "700" }}>
+        <Text key={i} style={{ fontFamily: fonts.bold }}>
           {String(params[name])}
         </Text>
       );

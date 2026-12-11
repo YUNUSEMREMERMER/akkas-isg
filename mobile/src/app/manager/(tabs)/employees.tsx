@@ -6,12 +6,12 @@ import { companyApi, type Employee } from "@/api/company";
 import { ApiError } from "@/api/client";
 import { employeeBadge } from "@/components/employeeBadge";
 import { EmptyState, FilterChips, ListRow, nextPageParam, PagedList, SearchBar } from "@/components/list";
-import { Banner, Button } from "@/components/ui";
+import { Avatar, Banner, Button, PageHeader } from "@/components/ui";
 import { confirm } from "@/lib/confirm";
 import { formatDate } from "@/lib/format";
 import { useI18n, type TKey } from "@/i18n";
 import { useDebounced } from "@/lib/useDebounced";
-import { font, makeStyles, radius, spacing } from "@/theme";
+import { font, fonts, makeStyles, radius, shadow, spacing } from "@/theme";
 
 type StatusFilter = "ALL" | "PENDING" | "ACTIVE" | "PASSIVE";
 const FILTERS: { value: StatusFilter; label: TKey }[] = [
@@ -82,9 +82,11 @@ export default function EmployeesScreen() {
 
   return (
     <PagedList
+      tab
       query={query}
       header={
         <View style={{ gap: spacing.md }}>
+          <PageHeader title={t("manager.employees")} />
           {message ? <Banner kind={message.kind}>{message.text}</Banner> : null}
           <SearchBar value={search} onChangeText={setSearch} placeholder={t("manager.employeeSearch")} />
           <FilterChips<StatusFilter> options={FILTERS.map((f) => ({ value: f.value, label: t(f.label) }))} value={status} onChange={setStatus} />
@@ -93,12 +95,17 @@ export default function EmployeesScreen() {
       renderItem={({ item }) =>
         item.status === "PENDING" ? (
           <View style={[styles.pending, busyId === item.id && { opacity: 0.6 }]}>
-            <Text style={styles.name}>
-              {item.firstName} {item.lastName}
-            </Text>
-            <Text style={styles.meta}>
-              @{item.username} · {t("manager.registeredOn", { date: formatDate(item.createdAt) })}
-            </Text>
+            <View style={styles.pendingHead}>
+              <Avatar name={`${item.firstName} ${item.lastName}`} size={42} />
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text style={styles.name}>
+                  {item.firstName} {item.lastName}
+                </Text>
+                <Text style={styles.meta}>
+                  @{item.username} · {t("manager.registeredOn", { date: formatDate(item.createdAt) })}
+                </Text>
+              </View>
+            </View>
             <View style={styles.actions}>
               <View style={{ flex: 1 }}>
                 <Button
@@ -123,6 +130,7 @@ export default function EmployeesScreen() {
           </View>
         ) : (
           <ListRow
+            leading={<Avatar name={`${item.firstName} ${item.lastName}`} size={42} />}
             title={`${item.firstName} ${item.lastName}`}
             subtitle={`@${item.username}`}
             right={employeeBadge(item.status)}
@@ -150,13 +158,15 @@ export default function EmployeesScreen() {
 const useStyles = makeStyles((colors) => ({
   pending: {
     backgroundColor: colors.surface,
-    borderRadius: radius.md,
+    borderRadius: radius.lg - 2,
     padding: spacing.lg,
-    gap: spacing.sm,
-    borderWidth: 1,
-    borderColor: colors.accent,
+    gap: spacing.md,
+    borderWidth: 1.5,
+    borderColor: colors.warning,
+    ...shadow(colors, 1),
   },
-  name: { fontSize: font.md, fontWeight: "600", color: colors.text },
-  meta: { fontSize: font.sm, color: colors.textMuted },
+  pendingHead: { flexDirection: "row", alignItems: "center", gap: spacing.md },
+  name: { fontSize: font.md, fontFamily: fonts.bold, color: colors.text },
+  meta: { fontFamily: fonts.regular, fontSize: font.sm, color: colors.textMuted },
   actions: { flexDirection: "row", gap: spacing.md, marginTop: spacing.xs },
 }));

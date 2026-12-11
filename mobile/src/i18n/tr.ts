@@ -94,7 +94,9 @@ export const tr = {
   },
 
   auth: {
-    tagline: "İş Sağlığı ve Güvenliği Eğitimleri",
+    welcomeBack: "Tekrar hoş geldiniz",
+    signInSubtitle: "Hesabınıza giriş yapın",
+    heroText: "İş sağlığı ve güvenliği eğitimlerinizi izleyin, sertifikanızı alın.",
     signIn: "Giriş Yap",
     forgotPassword: "Şifrenizi unuttuysanız yöneticinize başvurun.",
     areYouEmployee: "Firma çalışanı mısınız?",
@@ -124,7 +126,6 @@ export const tr = {
   },
 
   profile: {
-    role: "Rol",
     companyInfo: "Firma Bilgileri",
     changePassword: "Şifre Değiştir",
     signOut: "Çıkış Yap",
@@ -211,6 +212,10 @@ export const tr = {
   },
 
   manager: {
+    companyCodeLabel: "FİRMA KODUNUZ",
+    shareShort: "Kodu Paylaş",
+    quickIssue: "{count} sertifikayı tek seferde oluştur",
+    quickIssueSub: "Tamamlanan eğitimler hazır",
     home: "Ana Sayfa",
     employees: "Çalışanlar",
     certificates: "Sertifikalar",
@@ -225,7 +230,6 @@ export const tr = {
     passiveEmployees: "Pasif çalışan",
     companyCodeInfo:
       "Çalışanlarınız uygulamayı indirip kayıt ekranında bu kodu girerek kayıt olur. Kayıtları onayladığınızda eğitimlere başlayabilirler.",
-    shareCode: "Firma Kodunu Paylaş",
     shareMessage:
       "AKKAŞ İSG uygulamasını indirip \"Firma koduyla kayıt olun\" ekranından kayıt olun. Firma kodumuz: {code}",
     // Çalışanlar
@@ -282,6 +286,13 @@ export const tr = {
   },
 
   employee: {
+    progressLabel: "İLERLEMEN",
+    progressText: "{done} eğitimi tamamladın, {left} eğitim kaldı",
+    allDone: "Tüm eğitimleri tamamladın!",
+    certificatesReady: "{count} sertifikan hazır",
+    yourTrainings: "Eğitimlerin",
+    trainingCount: "{count} eğitim",
+    certificateReadyLink: "Sertifikan hazır",
     trainings: "Eğitimler",
     myCertificates: "Sertifikalarım",
     training: "Eğitim",
@@ -313,10 +324,11 @@ export const tr = {
   },
 
   certificate: {
+    completedTraining: "TAMAMLANAN EĞİTİM",
+    completedShort: "Tamamlanma",
+    issuedShort: "Düzenlenme",
     heading: "SERTİFİKA",
     trainingDuration: "Eğitim süresi",
-    completedDate: "Tamamlanma tarihi",
-    issuedDate: "Düzenlenme tarihi",
     issuer: "Düzenleyen",
     pdfFailed: "PDF açılamadı. İnternet bağlantınızı kontrol edip tekrar deneyin.",
     viewPdf: "PDF'i Görüntüle",

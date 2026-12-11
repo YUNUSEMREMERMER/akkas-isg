@@ -28,7 +28,7 @@ export default function RootLayout() {
       <NavigationTheme>
         <QueryClientProvider client={queryClient}>
           <AuthProvider>
-            <StatusBar style="light" />
+            <ThemedStatusBar />
             <SplashController />
             <RootNavigator />
           </AuthProvider>
@@ -36,6 +36,12 @@ export default function RootLayout() {
       </NavigationTheme>
     </PreferencesGate>
   );
+}
+
+/** Saat ve pil simgeleri: açık temada koyu, koyu temada açık (üst çubuklar sayfa zemininde). */
+function ThemedStatusBar() {
+  const { scheme } = useTheme();
+  return <StatusBar style={scheme === "dark" ? "light" : "dark"} />;
 }
 
 /** Gezinme çubukları ve ekran geçişlerinin zemini uygulamanın temasına uyar. */

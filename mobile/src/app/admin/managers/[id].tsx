@@ -6,10 +6,10 @@ import { adminApi } from "@/api/admin";
 import { ApiError } from "@/api/client";
 import { ErrorState, Loading } from "@/components/list";
 import { TemporaryPasswordCard } from "@/components/TemporaryPasswordCard";
-import { Banner, Button, Card, Screen } from "@/components/ui";
+import { Avatar, Banner, Button, Card, Screen } from "@/components/ui";
 import { confirm } from "@/lib/confirm";
 import { formatDate, formatDateTime } from "@/lib/format";
-import { font, makeStyles } from "@/theme";
+import { font, fonts, makeStyles, spacing } from "@/theme";
 import { managerBadge } from "@/components/badges";
 import { useI18n } from "@/i18n";
 
@@ -102,10 +102,15 @@ export default function ManagerDetailScreen() {
       {message ? <Banner kind={message.kind}>{message.text}</Banner> : null}
       {tempPassword ? <TemporaryPasswordCard username={m.username} password={tempPassword} /> : null}
       <Card>
-        <Text style={styles.name}>
-          {m.firstName} {m.lastName}
-        </Text>
-        {managerBadge(m)}
+        <View style={styles.identity}>
+          <Avatar name={`${m.firstName} ${m.lastName}`} size={52} />
+          <View style={{ flex: 1, gap: 6 }}>
+            <Text style={styles.name}>
+              {m.firstName} {m.lastName}
+            </Text>
+            {managerBadge(m)}
+          </View>
+        </View>
         <Row label={t("common.username")} value={m.username} />
         <Row label={t("common.lastLogin")} value={formatDateTime(m.lastLoginAt)} />
         <Row label={t("common.createdAt")} value={formatDate(m.createdAt)} />
@@ -121,7 +126,7 @@ export default function ManagerDetailScreen() {
       ) : null}
       <Button
         title={passive ? t("common.activate") : t("common.deactivate")}
-        variant={passive ? "primary" : "danger"}
+        variant={passive ? "primary" : "dangerSoft"}
         onPress={onToggleStatus}
         loading={status.isPending}
       />
@@ -130,9 +135,10 @@ export default function ManagerDetailScreen() {
 }
 
 const useStyles = makeStyles((colors) => ({
-  name: { fontSize: font.xl, fontWeight: "700", color: colors.tint },
-  section: { fontSize: font.lg, fontWeight: "700", color: colors.tint },
+  identity: { flexDirection: "row", alignItems: "center", gap: spacing.md + 2 },
+  name: { fontSize: font.xl, fontFamily: fonts.extrabold, color: colors.text },
+  section: { fontSize: font.lg, fontFamily: fonts.extrabold, color: colors.text },
   row: { gap: 2 },
-  label: { fontSize: font.sm, color: colors.textMuted },
-  value: { fontSize: font.md, color: colors.text, fontWeight: "500" },
+  label: { fontFamily: fonts.regular, fontSize: font.sm, color: colors.textMuted },
+  value: { fontSize: font.md, color: colors.text, fontFamily: fonts.medium },
 }));

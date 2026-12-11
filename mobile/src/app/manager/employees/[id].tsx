@@ -8,11 +8,11 @@ import { employeeBadge, progressBadge } from "@/components/employeeBadge";
 import { Badge, ErrorState, Loading } from "@/components/list";
 import { ProgressBar } from "@/components/ProgressBar";
 import { TemporaryPasswordCard } from "@/components/TemporaryPasswordCard";
-import { Banner, Button, Card, LinkText } from "@/components/ui";
+import { Avatar, Banner, Button, Card, LinkText } from "@/components/ui";
 import { confirm } from "@/lib/confirm";
 import { formatDate, formatDateTime, formatDuration } from "@/lib/format";
 import { useI18n } from "@/i18n";
-import { font, makeStyles, radius, spacing, useTheme } from "@/theme";
+import { font, fonts, makeStyles, radius, spacing, useTheme } from "@/theme";
 
 type Message = { kind: "success" | "error"; text: string };
 
@@ -92,8 +92,13 @@ export default function EmployeeDetailScreen() {
       {tempPassword ? <TemporaryPasswordCard username={e.username} password={tempPassword} /> : null}
 
       <Card>
-        <Text style={styles.name}>{fullName}</Text>
-        {employeeBadge(e.status)}
+        <View style={styles.identity}>
+          <Avatar name={fullName} size={52} />
+          <View style={{ flex: 1, gap: 6 }}>
+            <Text style={styles.name}>{fullName}</Text>
+            {employeeBadge(e.status)}
+          </View>
+        </View>
         <Text style={styles.meta}>{t("manager.usernameValue", { username: e.username })}</Text>
         <Text style={styles.meta}>{t("manager.registeredOn", { date: formatDate(e.createdAt) })}</Text>
         {e.lastLoginAt ? <Text style={styles.meta}>{t("manager.lastLoginValue", { date: formatDateTime(e.lastLoginAt) })}</Text> : null}
@@ -174,7 +179,7 @@ export default function EmployeeDetailScreen() {
               />
               <Button
                 title={t("common.deactivate")}
-                variant="danger"
+                variant="dangerSoft"
                 loading={setStatus.isPending}
                 onPress={() =>
                   void ask(
@@ -229,12 +234,13 @@ function VideoProgressCard({ video: v, issuing, onIssue }: { video: EmployeeVide
 }
 
 const useStyles = makeStyles((colors) => ({
+  identity: { flexDirection: "row", alignItems: "center", gap: spacing.md + 2 },
   content: { padding: spacing.lg, gap: spacing.md },
-  name: { fontSize: font.xl, fontWeight: "700", color: colors.tint },
-  meta: { fontSize: font.sm, color: colors.textMuted },
+  name: { fontSize: font.xl, fontFamily: fonts.extrabold, color: colors.text },
+  meta: { fontFamily: fonts.regular, fontSize: font.sm, color: colors.textMuted },
   row: { flexDirection: "row", gap: spacing.md },
   sectionHead: { flexDirection: "row", justifyContent: "space-between", alignItems: "baseline", marginTop: spacing.sm },
-  section: { fontSize: font.lg, fontWeight: "700", color: colors.tint },
+  section: { fontSize: font.lg, fontFamily: fonts.extrabold, color: colors.text },
   video: {
     backgroundColor: colors.surface,
     borderRadius: radius.md,
@@ -243,5 +249,5 @@ const useStyles = makeStyles((colors) => ({
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
   },
-  videoTitle: { fontSize: font.md, fontWeight: "600", color: colors.text },
+  videoTitle: { fontSize: font.md, fontFamily: fonts.semibold, color: colors.text },
 }));

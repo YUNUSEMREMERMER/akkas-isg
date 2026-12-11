@@ -1,26 +1,28 @@
 import { useMemo, type ComponentProps } from "react";
 import type { ColorValue } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { FloatingTabBar, type BottomTabBarProps } from "@/components/FloatingTabBar";
 import { useTheme } from "@/theme";
 
 type IconName = ComponentProps<typeof Ionicons>["name"];
 
-/** Rol sekmelerinin ortak görünümü; temaya göre renklenir. */
+/**
+ * Rol sekmelerinin ortak görünümü. Sekme ekranları kendi büyük başlığını çizer (PageHeader),
+ * bu yüzden üst başlık çubuğu gizlidir; menü ekranın altında yüzer.
+ */
 export function useTabScreenOptions() {
   const { colors } = useTheme();
   return useMemo(
     () => ({
-      headerStyle: { backgroundColor: colors.header },
-      headerTintColor: colors.white,
-      headerTitleStyle: { fontWeight: "600" as const },
-      tabBarActiveTintColor: colors.tint,
-      tabBarInactiveTintColor: colors.textMuted,
-      tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border },
+      headerShown: false,
       sceneStyle: { backgroundColor: colors.background },
     }),
     [colors],
   );
 }
+
+/** <Tabs tabBar={renderTabBar}> */
+export const renderTabBar = (props: BottomTabBarProps) => <FloatingTabBar {...props} />;
 
 export function tabIcon(name: IconName) {
   return ({ color, size }: { color: ColorValue; size: number }) => (

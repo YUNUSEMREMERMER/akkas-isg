@@ -10,7 +10,7 @@ import { Banner, Button } from "@/components/ui";
 import { confirm } from "@/lib/confirm";
 import { formatDate } from "@/lib/format";
 import { useI18n } from "@/i18n";
-import { font, makeStyles, radius, spacing, useTheme } from "@/theme";
+import { font, fonts, makeStyles, radius, spacing, useTheme } from "@/theme";
 
 const keyOf = (p: { employee: { id: string }; video: { id: string } }) => `${p.employee.id}:${p.video.id}`;
 
@@ -151,7 +151,7 @@ export default function PendingCertificatesScreen() {
 const useStyles = makeStyles((colors) => ({
   list: { padding: spacing.lg, flexGrow: 1 },
   selectAll: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  selectAllText: { fontSize: font.md, color: colors.tint, fontWeight: "600" },
+  selectAllText: { fontSize: font.md, color: colors.tint, fontFamily: fonts.semibold },
   item: {
     flexDirection: "row",
     gap: spacing.md,
@@ -163,9 +163,9 @@ const useStyles = makeStyles((colors) => ({
     borderColor: colors.border,
   },
   itemChecked: { borderColor: colors.tint, backgroundColor: colors.selectedBg },
-  name: { fontSize: font.md, fontWeight: "600", color: colors.text },
-  training: { fontSize: font.sm, color: colors.tint, fontWeight: "500" },
-  muted: { fontSize: font.sm, color: colors.textMuted, fontWeight: "400" },
+  name: { fontSize: font.md, fontFamily: fonts.semibold, color: colors.text },
+  training: { fontSize: font.sm, color: colors.tint, fontFamily: fonts.medium },
+  muted: { fontSize: font.sm, color: colors.textMuted, fontFamily: fonts.regular },
   footer: {
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.md,

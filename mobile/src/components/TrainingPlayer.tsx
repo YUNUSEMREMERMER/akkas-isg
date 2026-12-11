@@ -9,7 +9,7 @@ import { absoluteUrl } from "@/api/client";
 import { useI18n, type TKey } from "@/i18n";
 import { formatClock } from "@/lib/format";
 import { advanceFrontier, clampSeek, resumePosition } from "@/lib/playback";
-import { font, makeStyles, radius, spacing, useTheme } from "@/theme";
+import { font, fonts, makeStyles, radius, spacing, useTheme } from "@/theme";
 
 const HEARTBEAT_MS = 15_000;
 
@@ -239,15 +239,15 @@ const useStyles = makeStyles((colors) => ({
     alignItems: "center",
     justifyContent: "center",
   },
-  overlayText: { color: colors.white, fontSize: font.md },
-  error: { color: colors.danger, padding: spacing.md, fontSize: font.sm },
+  overlayText: { fontFamily: fonts.regular, color: colors.white, fontSize: font.md },
+  error: { fontFamily: fonts.regular, color: colors.danger, padding: spacing.md, fontSize: font.sm },
   controls: { padding: spacing.lg, gap: spacing.sm },
   barHit: { paddingVertical: spacing.sm },
   track: { height: 8, borderRadius: radius.sm, backgroundColor: colors.border, overflow: "hidden" },
   allowed: { position: "absolute", top: 0, bottom: 0, left: 0, backgroundColor: colors.trackAllowed },
   played: { position: "absolute", top: 0, bottom: 0, left: 0, backgroundColor: colors.primary },
   row: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  time: { fontSize: font.sm, color: colors.textMuted, fontVariant: ["tabular-nums"] },
+  time: { fontFamily: fonts.regular, fontSize: font.sm, color: colors.textMuted, fontVariant: ["tabular-nums"] },
   buttons: { flexDirection: "row", alignItems: "center", gap: spacing.xl },
-  notice: { fontSize: font.sm, color: colors.warning, fontWeight: "600" },
+  notice: { fontSize: font.sm, color: colors.warning, fontFamily: fonts.semibold },
 }));

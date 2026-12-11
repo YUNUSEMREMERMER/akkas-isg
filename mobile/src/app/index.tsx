@@ -3,7 +3,7 @@ import { Redirect } from "expo-router";
 import { useAuth } from "@/auth/AuthProvider";
 import { Button, Centered } from "@/components/ui";
 import { useI18n } from "@/i18n";
-import { font, useTheme } from "@/theme";
+import { font, fonts, useTheme } from "@/theme";
 
 /** Giriş noktası: oturuma ve role göre doğru ekrana yönlendirir. */
 export default function Index() {
@@ -22,7 +22,7 @@ export default function Index() {
   if (status === "offline") {
     return (
       <Centered>
-        <Text style={{ fontSize: font.lg, color: colors.text, textAlign: "center" }}>{t("common.networkError")}</Text>
+        <Text style={{ fontFamily: fonts.regular, fontSize: font.lg, color: colors.text, textAlign: "center" }}>{t("common.networkError")}</Text>
         <Button title={t("common.retry")} onPress={retry} />
       </Centered>
     );

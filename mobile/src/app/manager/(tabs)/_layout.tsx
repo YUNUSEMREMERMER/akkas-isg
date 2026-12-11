@@ -1,7 +1,7 @@
 import { Tabs } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 import { companyApi } from "@/api/company";
-import { tabIcon, useTabScreenOptions } from "@/components/tabOptions";
+import { renderTabBar, tabIcon, useTabScreenOptions } from "@/components/tabOptions";
 import { useI18n } from "@/i18n";
 import { useTheme } from "@/theme";
 
@@ -13,7 +13,7 @@ export default function ManagerTabs() {
   const summary = useQuery({ queryKey: ["company", "summary"], queryFn: companyApi.summary });
   const badge = (n?: number) => (n ? n : undefined);
   return (
-    <Tabs screenOptions={{ ...tabScreenOptions, tabBarBadgeStyle: { backgroundColor: colors.accent } }}>
+    <Tabs tabBar={renderTabBar} screenOptions={{ ...tabScreenOptions, tabBarBadgeStyle: { backgroundColor: colors.accent } }}>
       <Tabs.Screen name="index" options={{ title: t("manager.home"), tabBarIcon: tabIcon("home-outline") }} />
       <Tabs.Screen
         name="employees"

@@ -1,60 +1,96 @@
 import { Text, View } from "react-native";
 import { router } from "expo-router";
+import { Ionicons } from "@expo/vector-icons";
 import { useAuth } from "@/auth/AuthProvider";
 import { LanguageSwitch } from "@/components/LanguageSwitch";
 import { ThemeSwitch } from "@/components/ThemeSwitch";
-import { Button, Card, Screen } from "@/components/ui";
+import { Avatar, Button, Card, HeroCard, IconBox, PageHeader, Screen, type IconName } from "@/components/ui";
 import { useI18n } from "@/i18n";
-import { font, makeStyles } from "@/theme";
+import { font, fonts, makeStyles, radius, spacing } from "@/theme";
 
-function Row({ label, value }: { label: string; value: string }) {
+function Row({ icon, label, value }: { icon: IconName; label: string; value: string }) {
   const styles = useStyles();
   return (
     <View style={styles.row}>
-      <Text style={styles.rowLabel}>{label}</Text>
-      <Text style={styles.rowValue}>{value}</Text>
+      <IconBox name={icon} size={38} />
+      <View style={{ flex: 1, gap: 1 }}>
+        <Text style={styles.rowLabel}>{label}</Text>
+        <Text style={styles.rowValue}>{value}</Text>
+      </View>
     </View>
   );
 }
 
-/** Üç rolün de profil sekmesi: kullanıcı ve firma bilgileri, dil, şifre değiştirme, çıkış. */
+/** Üç rolün de profil sekmesi: kullanıcı ve firma bilgileri, dil, görünüm, şifre değiştirme, çıkış. */
 export function ProfileScreen() {
   const styles = useStyles();
   const { user, signOut } = useAuth();
   const { t } = useI18n();
   if (!user) return null;
+  const fullName = `${user.firstName} ${user.lastName}`;
   return (
-    <Screen>
-      <Card>
-        <Text style={styles.name}>
-          {user.firstName} {user.lastName}
-        </Text>
-        <Row label={t("common.username")} value={user.username} />
-        <Row label={t("profile.role")} value={t(`roles.${user.role}`)} />
-      </Card>
+    <Screen tab>
+      <PageHeader title={t("common.profile")} />
+      <HeroCard>
+        <View style={styles.identity}>
+          <View style={styles.avatarRing}>
+            <Avatar name={fullName} size={56} />
+          </View>
+          <View style={{ flex: 1, gap: 4 }}>
+            <Text style={styles.name}>{fullName}</Text>
+            <Text style={styles.username}>@{user.username}</Text>
+          </View>
+        </View>
+        <View style={styles.roleChip}>
+          <Ionicons name="shield-checkmark-outline" size={14} color="#FFFFFF" />
+          <Text style={styles.roleText}>{t(`roles.${user.role}`)}</Text>
+        </View>
+      </HeroCard>
+
       {user.company ? (
         <Card>
           <Text style={styles.section}>{t("profile.companyInfo")}</Text>
-          <Row label={t("common.companyName")} value={user.company.name} />
-          <Row label={t("common.companyCode")} value={user.company.code} />
+          <Row icon="business-outline" label={t("common.companyName")} value={user.company.name} />
+          <Row icon="key-outline" label={t("common.companyCode")} value={user.company.code} />
         </Card>
       ) : null}
+
       <Card>
         <Text style={styles.section}>{t("language.label")}</Text>
         <LanguageSwitch />
-        <Text style={styles.section}>{t("theme.label")}</Text>
+        <Text style={[styles.section, { marginTop: spacing.xs }]}>{t("theme.label")}</Text>
         <ThemeSwitch />
       </Card>
-      <Button title={t("profile.changePassword")} variant="secondary" onPress={() => router.push("/change-password")} />
-      <Button title={t("profile.signOut")} variant="danger" onPress={() => void signOut()} />
+
+      <Button
+        title={t("profile.changePassword")}
+        icon="lock-closed-outline"
+        variant="secondary"
+        onPress={() => router.push("/change-password")}
+      />
+      <Button title={t("profile.signOut")} icon="log-out-outline" variant="dangerSoft" onPress={() => void signOut()} />
     </Screen>
   );
 }
 
 const useStyles = makeStyles((colors) => ({
-  name: { fontSize: font.xl, fontWeight: "700", color: colors.tint },
-  section: { fontSize: font.lg, fontWeight: "700", color: colors.tint },
-  row: { gap: 2 },
-  rowLabel: { fontSize: font.sm, color: colors.textMuted },
-  rowValue: { fontSize: font.md, color: colors.text, fontWeight: "500" },
+  identity: { flexDirection: "row", alignItems: "center", gap: spacing.lg },
+  avatarRing: { padding: 3, borderRadius: 22, backgroundColor: "rgba(255,255,255,0.18)" },
+  name: { fontFamily: fonts.extrabold, fontSize: font.xl, color: colors.white },
+  username: { fontFamily: fonts.medium, fontSize: font.sm, color: "rgba(255,255,255,0.75)" },
+  roleChip: {
+    alignSelf: "flex-start",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 6,
+    borderRadius: radius.pill,
+    backgroundColor: "rgba(255,255,255,0.14)",
+  },
+  roleText: { fontFamily: fonts.bold, fontSize: font.xs + 1, color: colors.white },
+  section: { fontFamily: fonts.extrabold, fontSize: font.md + 1, color: colors.text },
+  row: { flexDirection: "row", alignItems: "center", gap: spacing.md },
+  rowLabel: { fontFamily: fonts.regular, fontSize: font.xs + 1, color: colors.textMuted },
+  rowValue: { fontFamily: fonts.bold, fontSize: font.md, color: colors.text },
 }));

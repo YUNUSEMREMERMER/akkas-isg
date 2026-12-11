@@ -1,6 +1,7 @@
 import { useCallback, useState } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
-import { router, Stack, useLocalSearchParams } from "expo-router";
+import { ScrollView, Text, View } from "react-native";
+import { router, useLocalSearchParams } from "expo-router";
+import { Ionicons } from "@expo/vector-icons";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Progress } from "@/api/company";
 import { myApi } from "@/api/my";
@@ -12,7 +13,7 @@ import { TrainingPlayer } from "@/components/TrainingPlayer";
 import { Banner, Button } from "@/components/ui";
 import { formatDate, formatDuration } from "@/lib/format";
 import { useI18n } from "@/i18n";
-import { font, makeStyles, spacing, useTheme } from "@/theme";
+import { font, fonts, makeStyles, radius, shadow, spacing, useTheme } from "@/theme";
 
 export default function TrainingScreen() {
   const { colors } = useTheme();
@@ -47,7 +48,6 @@ export default function TrainingScreen() {
 
   return (
     <View style={{ flex: 1 }}>
-      <Stack.Screen options={{ title: v.title }} />
       <TrainingPlayer
         key={v.id}
         videoId={v.id}
@@ -56,12 +56,17 @@ export default function TrainingScreen() {
         initialProgress={v.progress}
         onProgress={onProgress}
       />
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {justCompleted ? (
           <Banner kind="success">{t("employee.congrats")}</Banner>
         ) : null}
-        <Text style={styles.title}>{v.title}</Text>
-        <Text style={styles.meta}>{t("admin.durationValue", { duration: formatDuration(v.durationSeconds) })}</Text>
+        <View style={{ gap: 6 }}>
+          <Text style={styles.title}>{v.title}</Text>
+          <View style={styles.metaRow}>
+            <Ionicons name="time-outline" size={15} color={colors.textMuted} />
+            <Text style={styles.meta}>{formatDuration(v.durationSeconds)}</Text>
+          </View>
+        </View>
         {v.description ? <Text style={styles.description}>{v.description}</Text> : null}
 
         <View style={styles.progress}>
@@ -82,7 +87,10 @@ export default function TrainingScreen() {
         </View>
 
         {p.status !== "COMPLETED" ? (
-          <Text style={styles.help}>{t("employee.watchHelp")}</Text>
+          <View style={styles.helpBox}>
+            <Ionicons name="information-circle-outline" size={20} color={colors.tint} />
+            <Text style={styles.help}>{t("employee.watchHelp")}</Text>
+          </View>
         ) : null}
       </ScrollView>
     </View>
@@ -90,18 +98,27 @@ export default function TrainingScreen() {
 }
 
 const useStyles = makeStyles((colors) => ({
-  content: { padding: spacing.lg, gap: spacing.md },
-  title: { fontSize: font.xl, fontWeight: "700", color: colors.tint },
-  meta: { fontSize: font.sm, color: colors.textMuted },
-  description: { fontSize: font.md, color: colors.text, lineHeight: 22 },
+  content: { padding: spacing.xl - 4, gap: spacing.lg, paddingBottom: spacing.xxl },
+  metaRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+  title: { fontSize: font.xl + 2, fontFamily: fonts.extrabold, letterSpacing: -0.3, color: colors.text },
+  meta: { fontFamily: fonts.regular, fontSize: font.sm, color: colors.textMuted },
+  description: { fontFamily: fonts.regular, fontSize: font.md, color: colors.text, lineHeight: 22 },
   progress: {
     gap: spacing.sm,
     backgroundColor: colors.surface,
     padding: spacing.lg,
-    borderRadius: 12,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: radius.lg,
+    ...shadow(colors, 1),
+    borderWidth: colors.shadow === "#000000" ? 1 : 0,
     borderColor: colors.border,
   },
+  helpBox: {
+    flexDirection: "row",
+    gap: spacing.sm + 2,
+    padding: spacing.lg,
+    borderRadius: radius.md + 2,
+    backgroundColor: colors.infoBg,
+  },
   progressHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  help: { fontSize: font.sm, color: colors.textMuted, lineHeight: 19 },
+  help: { flex: 1, fontFamily: fonts.medium, fontSize: font.sm, color: colors.text, lineHeight: 20 },
 }));
