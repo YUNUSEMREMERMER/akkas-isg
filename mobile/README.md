@@ -61,7 +61,7 @@ src/
   components/             Ortak arayüz bileşenleri
   i18n/                   Dil desteği: tr.ts (Türkçe), en.ts (İngilizce), t() ve useI18n()
   lib/                    Yardımcılar (form doğrulama, tarih/süre biçimleri, PDF, depolama)
-  theme.ts                Renkler ve ölçüler
+  theme.ts                Renkler (açık/koyu palet), ölçüler, useTheme() ve makeStyles()
 __tests__/                Birim testleri
 ```
 
@@ -72,6 +72,14 @@ __tests__/                Birim testleri
 - Bütün metinler `src/i18n/tr.ts` ve `src/i18n/en.ts` dosyalarındadır. Ekranlar metinleri `t("anahtar")` ile alır ve `useI18n()` kullanır; böylece dil değişince açık ekran da güncellenir. İngilizce sözlükte eksik anahtar olursa TypeScript hata verir.
 - Sunucuya her istekte `Accept-Language` gönderilir; hata mesajları seçili dilde gelir.
 - Eğitim videolarının başlık ve açıklamaları admin'in girdiği gibi gösterilir. Sertifika PDF'i her zaman Türkçedir.
+
+## Koyu tema
+
+- Uygulama telefonun açık/koyu ayarını izler. Profil > Görünüm bölümünden **Sistem / Açık / Koyu** seçilebilir; seçim cihazda saklanır.
+- Renkler `src/theme.ts` içindeki iki palettedir (`light`, `dark`; aynı renk adları). Bileşenler renkleri `useTheme()` ile, stilleri `makeStyles((colors) => ({ ... }))` ile alır; tema değişince ekranlar yeniden çizilir. Sabit renk yazmak yerine palete renk eklenmelidir.
+- Renk adlarının görevi: `primary` dolgular (butonlar, ilerleme çubuğu), `header` üst çubuk, `tint` zemin üzerindeki vurgulu yazı ve simgeler, `danger` kırmızı yazı, `dangerFill` kırmızı buton.
+- `__tests__/theme.test.ts` iki temada da yazıların okunur kontrastta olduğunu (WCAG 4.5:1) kontrol eder.
+- Koyu temada giriş ekranında açık renk yazılı logo (`assets/logo-dark.png`), açılış ekranında koyu zemin kullanılır.
 
 ## Video oynatıcı
 

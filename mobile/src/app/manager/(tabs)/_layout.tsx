@@ -1,11 +1,13 @@
 import { Tabs } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 import { companyApi } from "@/api/company";
-import { tabIcon, tabScreenOptions } from "@/components/tabOptions";
+import { tabIcon, useTabScreenOptions } from "@/components/tabOptions";
 import { useI18n } from "@/i18n";
-import { colors } from "@/theme";
+import { useTheme } from "@/theme";
 
 export default function ManagerTabs() {
+  const tabScreenOptions = useTabScreenOptions();
+  const { colors } = useTheme();
   const { t } = useI18n();
   // Sekme rozetleri: onay bekleyen çalışan ve sertifika bekleyen eğitim sayısı
   const summary = useQuery({ queryKey: ["company", "summary"], queryFn: companyApi.summary });

@@ -12,9 +12,11 @@ import { TrainingPlayer } from "@/components/TrainingPlayer";
 import { Banner, Button } from "@/components/ui";
 import { formatDate, formatDuration } from "@/lib/format";
 import { useI18n } from "@/i18n";
-import { colors, font, spacing } from "@/theme";
+import { font, makeStyles, spacing, useTheme } from "@/theme";
 
 export default function TrainingScreen() {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t } = useI18n();
   const queryClient = useQueryClient();
@@ -87,9 +89,9 @@ export default function TrainingScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   content: { padding: spacing.lg, gap: spacing.md },
-  title: { fontSize: font.xl, fontWeight: "700", color: colors.primary },
+  title: { fontSize: font.xl, fontWeight: "700", color: colors.tint },
   meta: { fontSize: font.sm, color: colors.textMuted },
   description: { fontSize: font.md, color: colors.text, lineHeight: 22 },
   progress: {
@@ -102,4 +104,4 @@ const styles = StyleSheet.create({
   },
   progressHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   help: { fontSize: font.sm, color: colors.textMuted, lineHeight: 19 },
-});
+}));

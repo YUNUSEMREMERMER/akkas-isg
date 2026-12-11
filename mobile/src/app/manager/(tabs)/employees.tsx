@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { companyApi, type Employee } from "@/api/company";
@@ -11,7 +11,7 @@ import { confirm } from "@/lib/confirm";
 import { formatDate } from "@/lib/format";
 import { useI18n, type TKey } from "@/i18n";
 import { useDebounced } from "@/lib/useDebounced";
-import { colors, font, radius, spacing } from "@/theme";
+import { font, makeStyles, radius, spacing } from "@/theme";
 
 type StatusFilter = "ALL" | "PENDING" | "ACTIVE" | "PASSIVE";
 const FILTERS: { value: StatusFilter; label: TKey }[] = [
@@ -23,6 +23,7 @@ const FILTERS: { value: StatusFilter; label: TKey }[] = [
 const isFilter = (v: unknown): v is StatusFilter => FILTERS.some((f) => f.value === v);
 
 export default function EmployeesScreen() {
+  const styles = useStyles();
   const params = useLocalSearchParams<{ status?: string }>();
   const { t } = useI18n();
   const queryClient = useQueryClient();
@@ -146,7 +147,7 @@ export default function EmployeesScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   pending: {
     backgroundColor: colors.surface,
     borderRadius: radius.md,
@@ -158,4 +159,4 @@ const styles = StyleSheet.create({
   name: { fontSize: font.md, fontWeight: "600", color: colors.text },
   meta: { fontSize: font.sm, color: colors.textMuted },
   actions: { flexDirection: "row", gap: spacing.md, marginTop: spacing.xs },
-});
+}));

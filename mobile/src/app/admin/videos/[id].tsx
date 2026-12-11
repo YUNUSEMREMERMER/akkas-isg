@@ -12,12 +12,14 @@ import { confirm } from "@/lib/confirm";
 import { formatDate, formatDuration } from "@/lib/format";
 import { prepareCoverImage } from "@/lib/image";
 import { t as translate, useI18n } from "@/i18n";
-import { colors, font, radius, spacing } from "@/theme";
+import { font, makeStyles, radius, spacing, useTheme } from "@/theme";
 
 type Message = { kind: "success" | "error"; text: string };
 const errorText = (err: unknown) => (err instanceof ApiError ? err.message : translate("common.unexpectedError"));
 
 export default function AdminVideoDetailScreen() {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t } = useI18n();
   const queryClient = useQueryClient();
@@ -124,7 +126,7 @@ export default function AdminVideoDetailScreen() {
     <ScrollView
       contentContainerStyle={styles.content}
       keyboardShouldPersistTaps="handled"
-      refreshControl={<RefreshControl refreshing={query.isRefetching} onRefresh={() => void query.refetch()} tintColor={colors.primary} />}
+      refreshControl={<RefreshControl refreshing={query.isRefetching} onRefresh={() => void query.refetch()} tintColor={colors.tint} />}
     >
       {message ? <Banner kind={message.kind}>{message.text}</Banner> : null}
 
@@ -139,7 +141,7 @@ export default function AdminVideoDetailScreen() {
           <Image source={{ uri: absoluteUrl(video.coverUrl) }} style={styles.cover} />
         ) : (
           <View style={[styles.cover, styles.coverEmpty]}>
-            <Ionicons name="image-outline" size={40} color="#C9D3E0" />
+            <Ionicons name="image-outline" size={40} color="rgba(255,255,255,0.6)" />
           </View>
         )}
         <View style={styles.coverButton}>
@@ -208,6 +210,7 @@ export default function AdminVideoDetailScreen() {
 }
 
 function Completions({ detail }: { detail: AdminVideoDetail }) {
+  const styles = useStyles();
   const { t } = useI18n();
   return (
     <View style={{ gap: spacing.md, marginTop: spacing.md }}>
@@ -232,6 +235,7 @@ function Completions({ detail }: { detail: AdminVideoDetail }) {
 }
 
 function EmployeeRow({ employee: e }: { employee: VideoCompletion }) {
+  const styles = useStyles();
   const { t } = useI18n();
   return (
     <View style={styles.employee}>
@@ -247,7 +251,7 @@ function EmployeeRow({ employee: e }: { employee: VideoCompletion }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   content: { padding: spacing.lg, gap: spacing.md },
   coverWrap: { borderRadius: radius.lg, overflow: "hidden" },
   cover: { width: "100%", aspectRatio: 16 / 9, backgroundColor: colors.border },
@@ -280,7 +284,7 @@ const styles = StyleSheet.create({
   },
   label: { fontSize: font.md, fontWeight: "600", color: colors.text },
   meta: { fontSize: font.sm, color: colors.textMuted, fontWeight: "400" },
-  section: { fontSize: font.lg, fontWeight: "700", color: colors.primary },
+  section: { fontSize: font.lg, fontWeight: "700", color: colors.tint },
   companyCard: {
     backgroundColor: colors.surface,
     borderRadius: radius.md,
@@ -300,4 +304,4 @@ const styles = StyleSheet.create({
     borderTopColor: colors.border,
   },
   employeeName: { fontSize: font.md, color: colors.text, fontWeight: "500" },
-});
+}));

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { StyleSheet, Switch, Text, View } from "react-native";
+import { Switch, Text, View } from "react-native";
 import { router } from "expo-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { adminApi, type Manager, type ManagerInput } from "@/api/admin";
@@ -8,9 +8,11 @@ import { TemporaryPasswordCard } from "@/components/TemporaryPasswordCard";
 import { Banner, Button, Card, Screen, TextField } from "@/components/ui";
 import { tBold, useI18n } from "@/i18n";
 import { collectErrors, passwordHint, passwordProblem, required } from "@/lib/validation";
-import { colors, font, spacing } from "@/theme";
+import { font, makeStyles, spacing, useTheme } from "@/theme";
 
 export default function NewManagerScreen() {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const { t } = useI18n();
   const queryClient = useQueryClient();
   const [form, setForm] = useState({ companyCode: "", companyName: "", firstName: "", lastName: "", username: "", password: "" });
@@ -126,9 +128,9 @@ export default function NewManagerScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  section: { fontSize: font.lg, fontWeight: "700", color: colors.primary, marginTop: spacing.sm },
+const useStyles = makeStyles((colors) => ({
+  section: { fontSize: font.lg, fontWeight: "700", color: colors.tint, marginTop: spacing.sm },
   text: { fontSize: font.md, color: colors.text, lineHeight: 22 },
   switchRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.md },
   switchLabel: { flex: 1, fontSize: font.md, color: colors.text },
-});
+}));

@@ -1,12 +1,14 @@
-import { useEffect } from "react";
-import { Stack } from "expo-router";
+import { useEffect, useMemo, type ReactNode } from "react";
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AuthProvider, useAuth } from "@/auth/AuthProvider";
 import { ApiError } from "@/api/client";
-import { I18nGate, useI18n } from "@/i18n";
-import { colors } from "@/theme";
+import { PreferencesGate } from "@/components/PreferencesGate";
+import { useStackScreenOptions } from "@/components/stackOptions";
+import { useI18n } from "@/i18n";
+import { useTheme } from "@/theme";
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -22,16 +24,39 @@ const queryClient = new QueryClient({
 
 export default function RootLayout() {
   return (
-    <I18nGate>
-      <QueryClientProvider client={queryClient}>
-        <AuthProvider>
-          <StatusBar style="light" />
-          <SplashController />
-          <RootNavigator />
-        </AuthProvider>
-      </QueryClientProvider>
-    </I18nGate>
+    <PreferencesGate>
+      <NavigationTheme>
+        <QueryClientProvider client={queryClient}>
+          <AuthProvider>
+            <StatusBar style="light" />
+            <SplashController />
+            <RootNavigator />
+          </AuthProvider>
+        </QueryClientProvider>
+      </NavigationTheme>
+    </PreferencesGate>
   );
+}
+
+/** Gezinme çubukları ve ekran geçişlerinin zemini uygulamanın temasına uyar. */
+function NavigationTheme({ children }: { children: ReactNode }) {
+  const { scheme, colors } = useTheme();
+  const theme = useMemo(() => {
+    const base = scheme === "dark" ? DarkTheme : DefaultTheme;
+    return {
+      ...base,
+      colors: {
+        ...base.colors,
+        primary: colors.tint,
+        background: colors.background,
+        card: colors.surface,
+        text: colors.text,
+        border: colors.border,
+        notification: colors.accent,
+      },
+    };
+  }, [scheme, colors]);
+  return <ThemeProvider value={theme}>{children}</ThemeProvider>;
 }
 
 function SplashController() {
@@ -48,6 +73,7 @@ function SplashController() {
  * index de onu doğru ana sayfaya yönlendirir. Asıl yetki kontrolü backend'dedir.
  */
 function RootNavigator() {
+  const screenOptions = useStackScreenOptions();
   const { status, user } = useAuth();
   const { t } = useI18n();
   const signedIn = status === "signedIn" && !!user;
@@ -55,15 +81,7 @@ function RootNavigator() {
   const ready = signedIn && !user.mustChangePassword;
 
   return (
-    <Stack
-      screenOptions={{
-        headerStyle: { backgroundColor: colors.primary },
-        headerTintColor: colors.white,
-        headerTitleStyle: { fontWeight: "600" },
-        headerBackButtonDisplayMode: "minimal",
-        contentStyle: { backgroundColor: colors.background },
-      }}
-    >
+    <Stack screenOptions={screenOptions}>
       <Stack.Screen name="index" options={{ headerShown: false }} />
 
       <Stack.Protected guard={!signedIn}>

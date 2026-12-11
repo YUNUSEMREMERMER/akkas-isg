@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { Fragment, useSyncExternalStore, type ReactNode } from "react";
 import { Text } from "react-native";
 import { getLocales } from "expo-localization";
 import { storage } from "@/lib/storage";
@@ -94,13 +94,4 @@ function subscribe(listener: () => void) {
 export function useI18n() {
   const lang = useSyncExternalStore(subscribe, getLang, getLang);
   return { lang, t, setLang };
-}
-
-/** Kayıtlı dil yüklenene kadar uygulamayı bekletir (açılış ekranı bu sürede görünür kalır). */
-export function I18nGate({ children }: { children: ReactNode }) {
-  const [ready, setReady] = useState(false);
-  useEffect(() => {
-    void loadLang().finally(() => setReady(true));
-  }, []);
-  return ready ? <>{children}</> : null;
 }

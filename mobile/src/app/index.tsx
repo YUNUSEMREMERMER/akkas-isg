@@ -3,17 +3,18 @@ import { Redirect } from "expo-router";
 import { useAuth } from "@/auth/AuthProvider";
 import { Button, Centered } from "@/components/ui";
 import { useI18n } from "@/i18n";
-import { colors, font } from "@/theme";
+import { font, useTheme } from "@/theme";
 
 /** Giriş noktası: oturuma ve role göre doğru ekrana yönlendirir. */
 export default function Index() {
+  const { colors } = useTheme();
   const { status, user, retry } = useAuth();
   const { t } = useI18n();
 
   if (status === "loading") {
     return (
       <Centered>
-        <ActivityIndicator color={colors.primary} />
+        <ActivityIndicator color={colors.tint} />
       </Centered>
     );
   }

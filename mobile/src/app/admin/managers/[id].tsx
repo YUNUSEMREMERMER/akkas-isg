@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { adminApi } from "@/api/admin";
@@ -9,11 +9,12 @@ import { TemporaryPasswordCard } from "@/components/TemporaryPasswordCard";
 import { Banner, Button, Card, Screen } from "@/components/ui";
 import { confirm } from "@/lib/confirm";
 import { formatDate, formatDateTime } from "@/lib/format";
-import { colors, font } from "@/theme";
+import { font, makeStyles } from "@/theme";
 import { managerBadge } from "@/components/badges";
 import { useI18n } from "@/i18n";
 
 function Row({ label, value }: { label: string; value: string }) {
+  const styles = useStyles();
   return (
     <View style={styles.row}>
       <Text style={styles.label}>{label}</Text>
@@ -23,6 +24,7 @@ function Row({ label, value }: { label: string; value: string }) {
 }
 
 export default function ManagerDetailScreen() {
+  const styles = useStyles();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t } = useI18n();
   const queryClient = useQueryClient();
@@ -127,10 +129,10 @@ export default function ManagerDetailScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  name: { fontSize: font.xl, fontWeight: "700", color: colors.primary },
-  section: { fontSize: font.lg, fontWeight: "700", color: colors.primary },
+const useStyles = makeStyles((colors) => ({
+  name: { fontSize: font.xl, fontWeight: "700", color: colors.tint },
+  section: { fontSize: font.lg, fontWeight: "700", color: colors.tint },
   row: { gap: 2 },
   label: { fontSize: font.sm, color: colors.textMuted },
   value: { fontSize: font.md, color: colors.text, fontWeight: "500" },
-});
+}));

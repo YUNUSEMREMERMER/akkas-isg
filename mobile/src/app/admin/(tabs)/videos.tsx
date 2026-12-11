@@ -11,7 +11,7 @@ import { confirm } from "@/lib/confirm";
 import { formatDuration } from "@/lib/format";
 import { useI18n, type TKey } from "@/i18n";
 import { useDebounced } from "@/lib/useDebounced";
-import { colors, font, radius, spacing } from "@/theme";
+import { font, makeStyles, radius, spacing, useTheme } from "@/theme";
 
 type StatusFilter = "ALL" | VideoStatus;
 const FILTERS: { value: StatusFilter; label: TKey }[] = [
@@ -107,6 +107,8 @@ function VideoRow({
   onToggle(next: VideoStatus): void;
   onDelete(): void;
 }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const { t } = useI18n();
   const active = video.status === "ACTIVE";
   return (
@@ -146,7 +148,7 @@ function VideoRow({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   card: {
     flexDirection: "row",
     gap: spacing.md,
@@ -162,4 +164,4 @@ const styles = StyleSheet.create({
   title: { fontSize: font.md, fontWeight: "600", color: colors.text },
   meta: { fontSize: font.sm, color: colors.textMuted },
   actions: { alignItems: "center", gap: spacing.md },
-});
+}));

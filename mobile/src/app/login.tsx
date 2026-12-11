@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { Image, StyleSheet, Text, View, type TextInputInstance } from "react-native";
 import { router } from "expo-router";
+import { StatusBar } from "expo-status-bar";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/auth/AuthProvider";
 import { ApiError } from "@/api/client";
@@ -8,9 +9,11 @@ import { LanguageSwitch } from "@/components/LanguageSwitch";
 import { Banner, Button, LinkText, Screen, TextField } from "@/components/ui";
 import { useI18n } from "@/i18n";
 import { collectErrors, required } from "@/lib/validation";
-import { colors, font, spacing } from "@/theme";
+import { font, makeStyles, spacing, useTheme } from "@/theme";
 
 export default function LoginScreen() {
+  const { colors, scheme } = useTheme();
+  const styles = useStyles();
   const { signIn } = useAuth();
   const { t } = useI18n();
   const insets = useSafeAreaInsets();
@@ -50,10 +53,12 @@ export default function LoginScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
+      {/* Bu ekranın üst kısmı başlık çubuğu yerine açık/koyu zemin; saat ve pil simgeleri ona göre */}
+      <StatusBar style={scheme === "dark" ? "light" : "dark"} />
       <View style={[styles.hero, { paddingTop: insets.top + spacing.md }]}>
         <LanguageSwitch compact />
         <Image
-          source={require("../../assets/logo.png")}
+          source={scheme === "dark" ? require("../../assets/logo-dark.png") : require("../../assets/logo.png")}
           style={styles.logo}
           resizeMode="contain"
           accessibilityRole="image"
@@ -97,7 +102,7 @@ export default function LoginScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   hero: {
     backgroundColor: colors.surface,
     paddingBottom: spacing.xl,
@@ -112,4 +117,4 @@ const styles = StyleSheet.create({
   tagline: { color: colors.textMuted, fontSize: font.md, fontWeight: "600" },
   note: { color: colors.textMuted, fontSize: font.sm, textAlign: "center" },
   divider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border, marginVertical: spacing.sm },
-});
+}));

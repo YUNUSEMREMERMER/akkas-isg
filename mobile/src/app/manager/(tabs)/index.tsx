@@ -7,7 +7,7 @@ import { useAuth } from "@/auth/AuthProvider";
 import { ErrorState } from "@/components/list";
 import { Button, Card } from "@/components/ui";
 import { useI18n } from "@/i18n";
-import { colors, font, radius, spacing } from "@/theme";
+import { font, makeStyles, radius, spacing, useTheme } from "@/theme";
 
 function StatCard({
   label,
@@ -22,6 +22,8 @@ function StatCard({
   highlight?: boolean;
   onPress?(): void;
 }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const { t } = useI18n();
   return (
     <Pressable
@@ -31,7 +33,7 @@ function StatCard({
       accessibilityRole={onPress ? "button" : undefined}
       accessibilityLabel={`${label}: ${value ?? t("manager.loadingValue")}`}
     >
-      <Ionicons name={icon} size={22} color={highlight ? colors.accent : colors.primary} />
+      <Ionicons name={icon} size={22} color={highlight ? colors.accent : colors.tint} />
       <Text style={styles.statValue}>{value ?? "–"}</Text>
       <Text style={styles.statLabel}>{label}</Text>
     </Pressable>
@@ -39,6 +41,8 @@ function StatCard({
 }
 
 export default function ManagerHome() {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const { user } = useAuth();
   const { t } = useI18n();
   const summary = useQuery({ queryKey: ["company", "summary"], queryFn: companyApi.summary });
@@ -56,7 +60,7 @@ export default function ManagerHome() {
     <ScrollView
       contentContainerStyle={styles.content}
       refreshControl={
-        <RefreshControl refreshing={summary.isRefetching} onRefresh={() => void summary.refetch()} tintColor={colors.primary} />
+        <RefreshControl refreshing={summary.isRefetching} onRefresh={() => void summary.refetch()} tintColor={colors.tint} />
       }
     >
       <View>
@@ -109,9 +113,9 @@ export default function ManagerHome() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   content: { padding: spacing.lg, gap: spacing.lg },
-  hello: { fontSize: font.xl, fontWeight: "700", color: colors.primary },
+  hello: { fontSize: font.xl, fontWeight: "700", color: colors.tint },
   company: { fontSize: font.md, color: colors.textMuted, marginTop: 2 },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: spacing.md },
   stat: {
@@ -128,6 +132,6 @@ const styles = StyleSheet.create({
   statValue: { fontSize: 28, fontWeight: "800", color: colors.text },
   statLabel: { fontSize: font.sm, color: colors.textMuted },
   cardTitle: { fontSize: font.sm, color: colors.textMuted },
-  code: { fontSize: 26, fontWeight: "800", color: colors.primary, letterSpacing: 2 },
+  code: { fontSize: 26, fontWeight: "800", color: colors.tint, letterSpacing: 2 },
   note: { fontSize: font.sm, color: colors.textMuted, lineHeight: 19 },
-});
+}));

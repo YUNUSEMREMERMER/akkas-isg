@@ -1,14 +1,15 @@
 import { useState } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import type { Certificate } from "@/api/company";
 import { Banner, Button } from "@/components/ui";
 import { formatDate, formatDuration } from "@/lib/format";
 import { openPdf, sharePdf } from "@/lib/pdf";
 import { useI18n } from "@/i18n";
-import { colors, font, radius, spacing } from "@/theme";
+import { font, makeStyles, radius, spacing, useTheme } from "@/theme";
 
 function Row({ label, value }: { label: string; value: string }) {
+  const styles = useStyles();
   return (
     <View style={styles.row}>
       <Text style={styles.label}>{label}</Text>
@@ -19,6 +20,8 @@ function Row({ label, value }: { label: string; value: string }) {
 
 /** Sertifika detayı: yetkili ve çalışan ekranlarında ortak. */
 export function CertificateView({ certificate: c }: { certificate: Certificate }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const { t } = useI18n();
   const [busy, setBusy] = useState<"open" | "share">();
   const [error, setError] = useState<string>();
@@ -73,7 +76,7 @@ export function CertificateView({ certificate: c }: { certificate: Certificate }
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   content: { padding: spacing.lg, gap: spacing.md },
   card: {
     backgroundColor: colors.surface,
@@ -81,15 +84,15 @@ const styles = StyleSheet.create({
     padding: spacing.xl,
     gap: spacing.md,
     borderWidth: 2,
-    borderColor: colors.primary,
+    borderColor: colors.tint,
   },
   head: { alignItems: "center", gap: spacing.xs },
-  title: { fontSize: font.xl, fontWeight: "800", color: colors.primary, letterSpacing: 4 },
+  title: { fontSize: font.xl, fontWeight: "800", color: colors.tint, letterSpacing: 4 },
   number: { fontSize: font.sm, color: colors.textMuted },
   name: { fontSize: font.xl, fontWeight: "700", color: colors.text, textAlign: "center" },
-  training: { fontSize: font.md, fontWeight: "600", color: colors.primary, textAlign: "center" },
+  training: { fontSize: font.md, fontWeight: "600", color: colors.tint, textAlign: "center" },
   divider: { height: 1, backgroundColor: colors.accent, opacity: 0.5, marginVertical: spacing.xs },
   row: { flexDirection: "row", justifyContent: "space-between", gap: spacing.md },
   label: { fontSize: font.sm, color: colors.textMuted },
   value: { fontSize: font.sm, color: colors.text, fontWeight: "600", flexShrink: 1, textAlign: "right" },
-});
+}));

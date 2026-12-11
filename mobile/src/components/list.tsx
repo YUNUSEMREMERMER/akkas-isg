@@ -17,9 +17,11 @@ import type { Page } from "@/api/types";
 import { ApiError } from "@/api/client";
 import { Button } from "@/components/ui";
 import { useI18n } from "@/i18n";
-import { colors, font, radius, spacing } from "@/theme";
+import { font, makeStyles, radius, spacing, useTheme } from "@/theme";
 
 export function SearchBar({ value, onChangeText, placeholder }: { value: string; onChangeText(v: string): void; placeholder: string }) {
+  const { colors, scheme } = useTheme();
+  const styles = useStyles();
   const { t } = useI18n();
   return (
     <View style={styles.search}>
@@ -29,6 +31,7 @@ export function SearchBar({ value, onChangeText, placeholder }: { value: string;
         onChangeText={onChangeText}
         placeholder={placeholder}
         placeholderTextColor={colors.textMuted}
+        keyboardAppearance={scheme}
         style={styles.searchInput}
         autoCapitalize="none"
         autoCorrect={false}
@@ -53,6 +56,7 @@ export function FilterChips<T extends string>({
   value: T;
   onChange(v: T): void;
 }) {
+  const styles = useStyles();
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
       {options.map((o) => {
@@ -76,12 +80,14 @@ export function FilterChips<T extends string>({
 type BadgeKind = "success" | "muted" | "warning" | "danger" | "info";
 
 export function Badge({ label, kind }: { label: string; kind: BadgeKind }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const palette: Record<BadgeKind, [string, string]> = {
     success: [colors.successBg, colors.success],
-    muted: ["#ECEFF3", colors.textMuted],
+    muted: [colors.mutedBg, colors.textMuted],
     warning: [colors.warningBg, colors.warning],
     danger: [colors.dangerBg, colors.danger],
-    info: ["#E8EEF6", colors.primary],
+    info: [colors.infoBg, colors.tint],
   };
   const [bg, fg] = palette[kind];
   return (
@@ -92,6 +98,8 @@ export function Badge({ label, kind }: { label: string; kind: BadgeKind }) {
 }
 
 export function EmptyState({ icon = "file-tray-outline", title, message }: { icon?: keyof typeof Ionicons.glyphMap; title: string; message?: string }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   return (
     <View style={styles.empty}>
       <Ionicons name={icon} size={44} color={colors.border} />
@@ -102,6 +110,8 @@ export function EmptyState({ icon = "file-tray-outline", title, message }: { ico
 }
 
 export function ErrorState({ error, onRetry }: { error: unknown; onRetry(): void }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const { t } = useI18n();
   const message = error instanceof ApiError ? error.message : t("common.unexpectedError");
   return (
@@ -114,9 +124,11 @@ export function ErrorState({ error, onRetry }: { error: unknown; onRetry(): void
 }
 
 export function Loading() {
+  const { colors } = useTheme();
+  const styles = useStyles();
   return (
     <View style={styles.empty}>
-      <ActivityIndicator color={colors.primary} />
+      <ActivityIndicator color={colors.tint} />
     </View>
   );
 }
@@ -135,6 +147,8 @@ export function PagedList<T extends { id: string }>({
   header?: ReactElement;
   empty: ReactNode;
 }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const items = query.data?.pages.flatMap((p) => p.items) ?? [];
   return (
     <FlatList
@@ -150,7 +164,7 @@ export function PagedList<T extends { id: string }>({
         <RefreshControl
           refreshing={query.isRefetching && !query.isFetchingNextPage}
           onRefresh={() => void query.refetch()}
-          tintColor={colors.primary}
+          tintColor={colors.tint}
         />
       }
       onEndReachedThreshold={0.4}
@@ -160,7 +174,7 @@ export function PagedList<T extends { id: string }>({
       ListEmptyComponent={
         query.isPending ? <Loading /> : query.isError ? <ErrorState error={query.error} onRetry={() => void query.refetch()} /> : <>{empty}</>
       }
-      ListFooterComponent={query.isFetchingNextPage ? <ActivityIndicator style={{ margin: spacing.lg }} color={colors.primary} /> : undefined}
+      ListFooterComponent={query.isFetchingNextPage ? <ActivityIndicator style={{ margin: spacing.lg }} color={colors.tint} /> : undefined}
     />
   );
 }
@@ -171,6 +185,8 @@ export function nextPageParam<T>(last: Page<T>): number | undefined {
 }
 
 export function ListRow({ title, subtitle, right, onPress }: { title: string; subtitle?: string; right?: ReactNode; onPress?(): void }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   return (
     <Pressable
       onPress={onPress}
@@ -194,7 +210,7 @@ export function ListRow({ title, subtitle, right, onPress }: { title: string; su
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   search: {
     flexDirection: "row",
     alignItems: "center",
@@ -236,4 +252,4 @@ const styles = StyleSheet.create({
   },
   rowTitle: { fontSize: font.md, fontWeight: "600", color: colors.text },
   rowSubtitle: { fontSize: font.sm, color: colors.textMuted },
-});
+}));

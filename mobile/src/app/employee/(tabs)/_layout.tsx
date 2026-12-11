@@ -1,8 +1,9 @@
 import { Tabs } from "expo-router";
-import { tabIcon, tabScreenOptions } from "@/components/tabOptions";
+import { tabIcon, useTabScreenOptions } from "@/components/tabOptions";
 import { useI18n } from "@/i18n";
 
 export default function EmployeeLayout() {
+  const tabScreenOptions = useTabScreenOptions();
   const { t } = useI18n();
   return (
     <Tabs screenOptions={tabScreenOptions}>

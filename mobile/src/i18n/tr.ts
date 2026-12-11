@@ -10,6 +10,13 @@ export const tr = {
     label: "Dil",
   },
 
+  theme: {
+    label: "Görünüm",
+    system: "Sistem",
+    light: "Açık",
+    dark: "Koyu",
+  },
+
   common: {
     unexpectedError: "Beklenmeyen bir hata oluştu.",
     networkError: "Sunucuya ulaşılamadı. İnternet bağlantınızı kontrol edin.",

@@ -5,9 +5,10 @@ import { myApi } from "@/api/my";
 import { EmptyState, ErrorState, ListRow, Loading } from "@/components/list";
 import { formatDate } from "@/lib/format";
 import { useI18n } from "@/i18n";
-import { colors, spacing } from "@/theme";
+import { spacing, useTheme } from "@/theme";
 
 export default function MyCertificatesScreen() {
+  const { colors } = useTheme();
   const { t } = useI18n();
   const query = useQuery({ queryKey: ["my", "certificates"], queryFn: myApi.certificates });
   if (query.isPending) return <Loading />;
@@ -19,7 +20,7 @@ export default function MyCertificatesScreen() {
       keyExtractor={(c) => c.id}
       contentContainerStyle={{ padding: spacing.lg, flexGrow: 1 }}
       ItemSeparatorComponent={() => <View style={{ height: spacing.sm }} />}
-      refreshControl={<RefreshControl refreshing={query.isRefetching} onRefresh={() => void query.refetch()} tintColor={colors.primary} />}
+      refreshControl={<RefreshControl refreshing={query.isRefetching} onRefresh={() => void query.refetch()} tintColor={colors.tint} />}
       renderItem={({ item }) => (
         <ListRow
           title={item.videoTitle}

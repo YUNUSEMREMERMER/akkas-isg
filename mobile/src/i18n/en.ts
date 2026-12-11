@@ -8,6 +8,13 @@ export const en: Messages = {
     label: "Language",
   },
 
+  theme: {
+    label: "Appearance",
+    system: "System",
+    light: "Light",
+    dark: "Dark",
+  },
+
   common: {
     unexpectedError: "An unexpected error occurred.",
     networkError: "Could not reach the server. Please check your internet connection.",

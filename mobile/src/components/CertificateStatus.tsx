@@ -1,11 +1,13 @@
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import type { CertificateRef, Progress } from "@/api/company";
 import { useI18n } from "@/i18n";
-import { colors, font, spacing } from "@/theme";
+import { font, makeStyles, spacing, useTheme } from "@/theme";
 
 /** Tamamlanan eğitimde sertifika durumu: hazır mı, yöneticiden mi bekleniyor. */
 export function CertificateStatus({ progress, certificate }: { progress: Progress; certificate: CertificateRef | null }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const { t } = useI18n();
   if (progress.status !== "COMPLETED") return null;
   if (certificate) {
@@ -24,7 +26,7 @@ export function CertificateStatus({ progress, certificate }: { progress: Progres
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   row: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
   text: { fontSize: font.sm, fontWeight: "600", flexShrink: 1 },
-});
+}));

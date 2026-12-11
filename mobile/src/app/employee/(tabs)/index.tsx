@@ -10,9 +10,11 @@ import { EmptyState, ErrorState, Loading } from "@/components/list";
 import { ProgressBar } from "@/components/ProgressBar";
 import { formatDuration } from "@/lib/format";
 import { useI18n } from "@/i18n";
-import { colors, font, radius, spacing } from "@/theme";
+import { font, makeStyles, radius, spacing, useTheme } from "@/theme";
 
 export default function TrainingsScreen() {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const { t } = useI18n();
   const query = useQuery({ queryKey: ["my", "videos"], queryFn: myApi.videos });
 
@@ -28,7 +30,7 @@ export default function TrainingsScreen() {
       keyExtractor={(v) => v.id}
       contentContainerStyle={styles.list}
       ItemSeparatorComponent={() => <View style={{ height: spacing.md }} />}
-      refreshControl={<RefreshControl refreshing={query.isRefetching} onRefresh={() => void query.refetch()} tintColor={colors.primary} />}
+      refreshControl={<RefreshControl refreshing={query.isRefetching} onRefresh={() => void query.refetch()} tintColor={colors.tint} />}
       ListHeaderComponent={
         videos.length ? (
           <View style={styles.summary}>
@@ -44,6 +46,8 @@ export default function TrainingsScreen() {
 }
 
 function TrainingCard({ video: v }: { video: MyVideo }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const { t } = useI18n();
   const p = v.progress;
   const action = t(p.status === "NOT_STARTED" ? "employee.start" : p.status === "IN_PROGRESS" ? "employee.resume" : "employee.rewatch");
@@ -84,10 +88,10 @@ function TrainingCard({ video: v }: { video: MyVideo }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   list: { padding: spacing.lg, flexGrow: 1 },
   summary: { gap: spacing.sm, marginBottom: spacing.lg },
-  summaryText: { fontSize: font.md, fontWeight: "600", color: colors.primary },
+  summaryText: { fontSize: font.md, fontWeight: "600", color: colors.tint },
   card: {
     backgroundColor: colors.surface,
     borderRadius: radius.lg,
@@ -129,5 +133,5 @@ const styles = StyleSheet.create({
   description: { fontSize: font.sm, color: colors.textMuted },
   statusRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   percent: { fontSize: font.sm, color: colors.textMuted, fontWeight: "600" },
-  action: { fontSize: font.md, color: colors.primary, fontWeight: "600" },
-});
+  action: { fontSize: font.md, color: colors.tint, fontWeight: "600" },
+}));

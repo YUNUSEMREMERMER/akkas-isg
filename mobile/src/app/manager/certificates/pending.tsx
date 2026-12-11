@@ -10,12 +10,14 @@ import { Banner, Button } from "@/components/ui";
 import { confirm } from "@/lib/confirm";
 import { formatDate } from "@/lib/format";
 import { useI18n } from "@/i18n";
-import { colors, font, radius, spacing } from "@/theme";
+import { font, makeStyles, radius, spacing, useTheme } from "@/theme";
 
 const keyOf = (p: { employee: { id: string }; video: { id: string } }) => `${p.employee.id}:${p.video.id}`;
 
 /** Tamamlanmış eğitimler için tekli veya toplu sertifika oluşturma. */
 export default function PendingCertificatesScreen() {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   const { t } = useI18n();
   const queryClient = useQueryClient();
@@ -85,7 +87,7 @@ export default function PendingCertificatesScreen() {
         keyExtractor={keyOf}
         contentContainerStyle={styles.list}
         ItemSeparatorComponent={() => <View style={{ height: spacing.sm }} />}
-        refreshControl={<RefreshControl refreshing={query.isRefetching} onRefresh={() => void query.refetch()} tintColor={colors.primary} />}
+        refreshControl={<RefreshControl refreshing={query.isRefetching} onRefresh={() => void query.refetch()} tintColor={colors.tint} />}
         onEndReached={() => {
           if (query.hasNextPage && !query.isFetchingNextPage) void query.fetchNextPage();
         }}
@@ -99,7 +101,7 @@ export default function PendingCertificatesScreen() {
                 accessibilityRole="checkbox"
                 accessibilityState={{ checked: allSelected }}
               >
-                <Ionicons name={allSelected ? "checkbox" : "square-outline"} size={22} color={colors.primary} />
+                <Ionicons name={allSelected ? "checkbox" : "square-outline"} size={22} color={colors.tint} />
                 <Text style={styles.selectAllText}>{t("manager.selectAll", { count: items.length })}</Text>
               </Pressable>
             ) : null}
@@ -116,7 +118,7 @@ export default function PendingCertificatesScreen() {
               accessibilityState={{ checked }}
               accessibilityLabel={`${item.employee.firstName} ${item.employee.lastName}, ${item.video.title}`}
             >
-              <Ionicons name={checked ? "checkbox" : "square-outline"} size={22} color={colors.primary} />
+              <Ionicons name={checked ? "checkbox" : "square-outline"} size={22} color={colors.tint} />
               <View style={{ flex: 1, gap: 2 }}>
                 <Text style={styles.name}>
                   {item.employee.firstName} {item.employee.lastName}
@@ -146,10 +148,10 @@ export default function PendingCertificatesScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   list: { padding: spacing.lg, flexGrow: 1 },
   selectAll: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  selectAllText: { fontSize: font.md, color: colors.primary, fontWeight: "600" },
+  selectAllText: { fontSize: font.md, color: colors.tint, fontWeight: "600" },
   item: {
     flexDirection: "row",
     gap: spacing.md,
@@ -160,9 +162,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
-  itemChecked: { borderColor: colors.primary, backgroundColor: "#EEF2F8" },
+  itemChecked: { borderColor: colors.tint, backgroundColor: colors.selectedBg },
   name: { fontSize: font.md, fontWeight: "600", color: colors.text },
-  training: { fontSize: font.sm, color: colors.primary, fontWeight: "500" },
+  training: { fontSize: font.sm, color: colors.tint, fontWeight: "500" },
   muted: { fontSize: font.sm, color: colors.textMuted, fontWeight: "400" },
   footer: {
     paddingHorizontal: spacing.lg,
@@ -171,4 +173,4 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: colors.border,
   },
-});
+}));

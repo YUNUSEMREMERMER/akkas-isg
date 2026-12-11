@@ -9,7 +9,7 @@ import { absoluteUrl } from "@/api/client";
 import { useI18n, type TKey } from "@/i18n";
 import { formatClock } from "@/lib/format";
 import { advanceFrontier, clampSeek, resumePosition } from "@/lib/playback";
-import { colors, font, radius, spacing } from "@/theme";
+import { font, makeStyles, radius, spacing, useTheme } from "@/theme";
 
 const HEARTBEAT_MS = 15_000;
 
@@ -29,6 +29,8 @@ interface Props {
  * - Oynatma başlarken, oynarken ~15 sn'de bir ve duraklatınca ilerleme sunucuya bildirilir.
  */
 export function TrainingPlayer({ videoId, streamUrl, durationSeconds, initialProgress, onProgress }: Props) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const completed = initialProgress.status === "COMPLETED";
   const frontier = useRef(completed ? durationSeconds : initialProgress.maxVerifiedSeconds);
   const previousTime = useRef(0);
@@ -212,10 +214,10 @@ export function TrainingPlayer({ videoId, streamUrl, durationSeconds, initialPro
           </Text>
           <View style={styles.buttons}>
             <Pressable onPress={rewind} hitSlop={10} accessibilityRole="button" accessibilityLabel={t("player.back10")}>
-              <Ionicons name="play-back" size={26} color={colors.primary} />
+              <Ionicons name="play-back" size={26} color={colors.tint} />
             </Pressable>
             <Pressable onPress={togglePlay} hitSlop={10} accessibilityRole="button" accessibilityLabel={isPlaying ? t("player.pause") : t("player.play")}>
-              <Ionicons name={isPlaying ? "pause-circle" : "play-circle"} size={44} color={colors.primary} />
+              <Ionicons name={isPlaying ? "pause-circle" : "play-circle"} size={44} color={colors.tint} />
             </Pressable>
           </View>
         </View>
@@ -225,7 +227,7 @@ export function TrainingPlayer({ videoId, streamUrl, durationSeconds, initialPro
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   wrap: { backgroundColor: colors.surface },
   video: { width: "100%", aspectRatio: 16 / 9, backgroundColor: "#000" },
   overlay: { ...StyleSheet.absoluteFill, alignItems: "center", justifyContent: "center" },
@@ -242,10 +244,10 @@ const styles = StyleSheet.create({
   controls: { padding: spacing.lg, gap: spacing.sm },
   barHit: { paddingVertical: spacing.sm },
   track: { height: 8, borderRadius: radius.sm, backgroundColor: colors.border, overflow: "hidden" },
-  allowed: { position: "absolute", top: 0, bottom: 0, left: 0, backgroundColor: "#B9C6D8" },
+  allowed: { position: "absolute", top: 0, bottom: 0, left: 0, backgroundColor: colors.trackAllowed },
   played: { position: "absolute", top: 0, bottom: 0, left: 0, backgroundColor: colors.primary },
   row: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   time: { fontSize: font.sm, color: colors.textMuted, fontVariant: ["tabular-nums"] },
   buttons: { flexDirection: "row", alignItems: "center", gap: spacing.xl },
   notice: { fontSize: font.sm, color: colors.warning, fontWeight: "600" },
-});
+}));

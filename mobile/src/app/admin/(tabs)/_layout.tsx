@@ -1,11 +1,13 @@
 import { Pressable } from "react-native";
 import { router, Tabs } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-import { tabIcon, tabScreenOptions } from "@/components/tabOptions";
+import { tabIcon, useTabScreenOptions } from "@/components/tabOptions";
 import { useI18n } from "@/i18n";
-import { colors } from "@/theme";
+import { useTheme } from "@/theme";
 
 export default function AdminTabs() {
+  const tabScreenOptions = useTabScreenOptions();
+  const { colors } = useTheme();
   const { t } = useI18n();
   return (
     <Tabs screenOptions={tabScreenOptions}>

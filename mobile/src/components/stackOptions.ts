@@ -1,10 +1,17 @@
-import { colors } from "@/theme";
+import { useMemo } from "react";
+import { useTheme } from "@/theme";
 
-/** Rol klasörlerindeki yığın (detay/form) ekranlarının ortak başlık görünümü. */
-export const stackScreenOptions = {
-  headerStyle: { backgroundColor: colors.primary },
-  headerTintColor: colors.white,
-  headerTitleStyle: { fontWeight: "600" as const },
-  headerBackButtonDisplayMode: "minimal" as const,
-  contentStyle: { backgroundColor: colors.background },
-};
+/** Yığın (detay/form) ekranlarının ortak başlık görünümü; temaya göre renklenir. */
+export function useStackScreenOptions() {
+  const { colors } = useTheme();
+  return useMemo(
+    () => ({
+      headerStyle: { backgroundColor: colors.header },
+      headerTintColor: colors.white,
+      headerTitleStyle: { fontWeight: "600" as const },
+      headerBackButtonDisplayMode: "minimal" as const,
+      contentStyle: { backgroundColor: colors.background },
+    }),
+    [colors],
+  );
+}

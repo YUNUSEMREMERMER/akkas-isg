@@ -12,11 +12,13 @@ import { Banner, Button, Card, LinkText } from "@/components/ui";
 import { confirm } from "@/lib/confirm";
 import { formatDate, formatDateTime, formatDuration } from "@/lib/format";
 import { useI18n } from "@/i18n";
-import { colors, font, radius, spacing } from "@/theme";
+import { font, makeStyles, radius, spacing, useTheme } from "@/theme";
 
 type Message = { kind: "success" | "error"; text: string };
 
 export default function EmployeeDetailScreen() {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t } = useI18n();
   const queryClient = useQueryClient();
@@ -83,7 +85,7 @@ export default function EmployeeDetailScreen() {
   return (
     <ScrollView
       contentContainerStyle={styles.content}
-      refreshControl={<RefreshControl refreshing={query.isRefetching} onRefresh={() => void query.refetch()} tintColor={colors.primary} />}
+      refreshControl={<RefreshControl refreshing={query.isRefetching} onRefresh={() => void query.refetch()} tintColor={colors.tint} />}
     >
       <Stack.Screen options={{ title: fullName }} />
       {message ? <Banner kind={message.kind}>{message.text}</Banner> : null}
@@ -197,6 +199,8 @@ export default function EmployeeDetailScreen() {
 }
 
 function VideoProgressCard({ video: v, issuing, onIssue }: { video: EmployeeVideoProgress; issuing?: boolean; onIssue(): void }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const { t } = useI18n();
   const p = v.progress;
   return (
@@ -224,13 +228,13 @@ function VideoProgressCard({ video: v, issuing, onIssue }: { video: EmployeeVide
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   content: { padding: spacing.lg, gap: spacing.md },
-  name: { fontSize: font.xl, fontWeight: "700", color: colors.primary },
+  name: { fontSize: font.xl, fontWeight: "700", color: colors.tint },
   meta: { fontSize: font.sm, color: colors.textMuted },
   row: { flexDirection: "row", gap: spacing.md },
   sectionHead: { flexDirection: "row", justifyContent: "space-between", alignItems: "baseline", marginTop: spacing.sm },
-  section: { fontSize: font.lg, fontWeight: "700", color: colors.primary },
+  section: { fontSize: font.lg, fontWeight: "700", color: colors.tint },
   video: {
     backgroundColor: colors.surface,
     borderRadius: radius.md,
@@ -240,4 +244,4 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   videoTitle: { fontSize: font.md, fontWeight: "600", color: colors.text },
-});
+}));

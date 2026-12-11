@@ -1,15 +1,17 @@
 import { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import * as Clipboard from "expo-clipboard";
 import { Button, Card } from "@/components/ui";
 import { useI18n } from "@/i18n";
-import { colors, font, radius, spacing } from "@/theme";
+import { font, makeStyles, radius, spacing, useTheme } from "@/theme";
 
 /**
  * Sistemin ürettiği geçici şifre yalnızca bir kez gösterilir; sunucuda düz metin olarak saklanmaz.
  * Yönetici bu bilgiyi kullanıcıya iletir; kullanıcı ilk girişte kendi şifresini belirler.
  */
 export function TemporaryPasswordCard({ username, password }: { username: string; password: string }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const { t } = useI18n();
   const [copied, setCopied] = useState(false);
   async function copy() {
@@ -37,8 +39,8 @@ export function TemporaryPasswordCard({ username, password }: { username: string
   );
 }
 
-const styles = StyleSheet.create({
-  title: { fontSize: font.lg, fontWeight: "700", color: colors.primary },
+const useStyles = makeStyles((colors) => ({
+  title: { fontSize: font.lg, fontWeight: "700", color: colors.tint },
   row: { gap: 2 },
   label: { fontSize: font.sm, color: colors.textMuted },
   value: { fontSize: font.lg, color: colors.text, fontWeight: "600" },
@@ -52,4 +54,4 @@ const styles = StyleSheet.create({
     alignSelf: "flex-start",
   },
   note: { fontSize: font.sm, color: colors.textMuted, lineHeight: 19 },
-});
+}));
