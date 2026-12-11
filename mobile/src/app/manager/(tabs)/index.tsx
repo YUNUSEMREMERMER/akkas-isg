@@ -6,6 +6,7 @@ import { companyApi } from "@/api/company";
 import { useAuth } from "@/auth/AuthProvider";
 import { ErrorState } from "@/components/list";
 import { Button, Card } from "@/components/ui";
+import { useI18n } from "@/i18n";
 import { colors, font, radius, spacing } from "@/theme";
 
 function StatCard({
@@ -21,13 +22,14 @@ function StatCard({
   highlight?: boolean;
   onPress?(): void;
 }) {
+  const { t } = useI18n();
   return (
     <Pressable
       onPress={onPress}
       disabled={!onPress}
       style={({ pressed }) => [styles.stat, highlight && styles.statHighlight, pressed && { opacity: 0.85 }]}
       accessibilityRole={onPress ? "button" : undefined}
-      accessibilityLabel={`${label}: ${value ?? "yükleniyor"}`}
+      accessibilityLabel={`${label}: ${value ?? t("manager.loadingValue")}`}
     >
       <Ionicons name={icon} size={22} color={highlight ? colors.accent : colors.primary} />
       <Text style={styles.statValue}>{value ?? "–"}</Text>
@@ -38,6 +40,7 @@ function StatCard({
 
 export default function ManagerHome() {
   const { user } = useAuth();
+  const { t } = useI18n();
   const summary = useQuery({ queryKey: ["company", "summary"], queryFn: companyApi.summary });
   const s = summary.data;
   const company = user?.company;
@@ -45,7 +48,7 @@ export default function ManagerHome() {
   async function shareCode() {
     if (!company) return;
     await Share.share({
-      message: `AKKAŞ İSG uygulamasını indirip "Firma koduyla kayıt olun" ekranından kayıt olun. Firma kodumuz: ${company.code}`,
+      message: t("manager.shareMessage", { code: company.code }),
     });
   }
 
@@ -57,7 +60,7 @@ export default function ManagerHome() {
       }
     >
       <View>
-        <Text style={styles.hello}>Merhaba {user?.firstName}</Text>
+        <Text style={styles.hello}>{t("manager.hello", { name: user?.firstName ?? "" })}</Text>
         <Text style={styles.company}>{company?.name}</Text>
       </View>
 
@@ -65,27 +68,27 @@ export default function ManagerHome() {
 
       <View style={styles.grid}>
         <StatCard
-          label="Onay bekleyen kayıt"
+          label={t("manager.pendingRegistrations")}
           value={s?.pending}
           icon="person-add-outline"
           highlight={!!s?.pending}
           onPress={() => router.push({ pathname: "/manager/employees", params: { status: "PENDING" } })}
         />
         <StatCard
-          label="Sertifika bekleyen"
+          label={t("manager.awaitingCertificate")}
           value={s?.pendingCertificates}
           icon="ribbon-outline"
           highlight={!!s?.pendingCertificates}
           onPress={() => router.push("/manager/certificates/pending")}
         />
         <StatCard
-          label="Aktif çalışan"
+          label={t("manager.activeEmployees")}
           value={s?.active}
           icon="people-outline"
           onPress={() => router.push({ pathname: "/manager/employees", params: { status: "ACTIVE" } })}
         />
         <StatCard
-          label="Pasif çalışan"
+          label={t("manager.passiveEmployees")}
           value={s?.passive}
           icon="person-remove-outline"
           onPress={() => router.push({ pathname: "/manager/employees", params: { status: "PASSIVE" } })}
@@ -94,15 +97,12 @@ export default function ManagerHome() {
 
       {company ? (
         <Card>
-          <Text style={styles.cardTitle}>Firma kodu</Text>
+          <Text style={styles.cardTitle}>{t("common.companyCode")}</Text>
           <Text style={styles.code} selectable>
             {company.code}
           </Text>
-          <Text style={styles.note}>
-            Çalışanlarınız uygulamayı indirip kayıt ekranında bu kodu girerek kayıt olur. Kayıtları onayladığınızda
-            eğitimlere başlayabilirler.
-          </Text>
-          <Button title="Firma Kodunu Paylaş" variant="secondary" onPress={() => void shareCode()} />
+          <Text style={styles.note}>{t("manager.companyCodeInfo")}</Text>
+          <Button title={t("manager.shareCode")} variant="secondary" onPress={() => void shareCode()} />
         </Card>
       ) : null}
     </ScrollView>

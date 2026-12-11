@@ -11,13 +11,15 @@ import { Banner, Button, LinkText, TextField } from "@/components/ui";
 import { confirm } from "@/lib/confirm";
 import { formatDate, formatDuration } from "@/lib/format";
 import { prepareCoverImage } from "@/lib/image";
+import { t as translate, useI18n } from "@/i18n";
 import { colors, font, radius, spacing } from "@/theme";
 
 type Message = { kind: "success" | "error"; text: string };
-const errorText = (err: unknown) => (err instanceof ApiError ? err.message : "Beklenmeyen bir hata oluştu.");
+const errorText = (err: unknown) => (err instanceof ApiError ? err.message : translate("common.unexpectedError"));
 
 export default function AdminVideoDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   const [message, setMessage] = useState<Message>();
   const [title, setTitle] = useState("");
@@ -34,9 +36,9 @@ export default function AdminVideoDetailScreen() {
   const onError = (err: unknown) => setMessage({ kind: "error", text: errorText(err) });
 
   const saveTitle = useMutation({
-    mutationFn: (t: string) => adminApi.updateVideo(id, { title: t }),
+    mutationFn: (newTitle: string) => adminApi.updateVideo(id, { title: newTitle }),
     onSuccess: () => {
-      setMessage({ kind: "success", text: "Başlık güncellendi." });
+      setMessage({ kind: "success", text: t("admin.titleUpdated") });
       void refresh();
     },
     onError: (err) => {
@@ -48,7 +50,7 @@ export default function AdminVideoDetailScreen() {
   const cover = useMutation({
     mutationFn: (image: PickedImage | null) => (image ? adminApi.uploadCover(id, image) : adminApi.removeCover(id)),
     onSuccess: (_r, image) => {
-      setMessage({ kind: "success", text: image ? "Kapak görseli güncellendi." : "Kapak görseli kaldırıldı." });
+      setMessage({ kind: "success", text: image ? t("admin.coverUpdated") : t("admin.coverRemoved") });
       void refresh();
     },
     onError,
@@ -92,27 +94,27 @@ export default function AdminVideoDetailScreen() {
       const uri = await prepareCoverImage(a.uri, a.width);
       cover.mutate({ uri, mimeType: "image/jpeg", fileName: "kapak.jpg" });
     } catch {
-      setMessage({ kind: "error", text: "Seçilen görsel işlenemedi. Lütfen başka bir görsel deneyin." });
+      setMessage({ kind: "error", text: t("admin.imageFailed") });
     }
   }
 
   function onSaveTitle() {
     setMessage(undefined);
-    const t = title.trim();
-    if (t.length < 2) {
-      setTitleError("Başlık en az 2 karakter olmalı.");
+    const trimmed = title.trim();
+    if (trimmed.length < 2) {
+      setTitleError(t("validation.titleMin"));
       return;
     }
     setTitleError(undefined);
-    saveTitle.mutate(t);
+    saveTitle.mutate(trimmed);
   }
 
   async function onDelete() {
     setMessage(undefined);
     const ok = await confirm({
-      title: "Video silinsin mi?",
-      message: `"${video!.title}" tüm kullanıcılardan kaldırılır ve geri alınamaz. İzleme kayıtları ve verilmiş sertifikalar korunur.`,
-      confirmText: "Sil",
+      title: t("admin.deleteVideoTitle"),
+      message: t("admin.deleteVideoText", { title: video!.title }),
+      confirmText: t("common.delete"),
       destructive: true,
     });
     if (ok) remove.mutate();
@@ -131,7 +133,7 @@ export default function AdminVideoDetailScreen() {
         disabled={cover.isPending}
         style={styles.coverWrap}
         accessibilityRole="button"
-        accessibilityLabel="Kapak görselini değiştir"
+        accessibilityLabel={t("admin.changeCoverA11y")}
       >
         {video.coverUrl ? (
           <Image source={{ uri: absoluteUrl(video.coverUrl) }} style={styles.cover} />
@@ -146,7 +148,7 @@ export default function AdminVideoDetailScreen() {
           ) : (
             <>
               <Ionicons name="camera-outline" size={18} color={colors.white} />
-              <Text style={styles.coverButtonText}>{video.coverUrl ? "Kapağı Değiştir" : "Kapak Ekle"}</Text>
+              <Text style={styles.coverButtonText}>{video.coverUrl ? t("admin.changeCover") : t("admin.addCover")}</Text>
             </>
           )}
         </View>
@@ -154,36 +156,36 @@ export default function AdminVideoDetailScreen() {
       {video.coverUrl && !cover.isPending ? (
         <LinkText
           onPress={() =>
-            void confirm({ title: "Kapak görseli kaldırılsın mı?", confirmText: "Kaldır", destructive: true }).then(
+            void confirm({ title: t("admin.removeCoverTitle"), confirmText: t("common.remove"), destructive: true }).then(
               (ok) => ok && cover.mutate(null),
             )
           }
         >
-          Kapağı kaldır
+          {t("admin.removeCover")}
         </LinkText>
       ) : null}
 
       <TextField
-        label="Başlık"
+        label={t("admin.title")}
         value={title}
-        onChangeText={(t) => {
-          setTitle(t);
+        onChangeText={(value) => {
+          setTitle(value);
           setTitleError(undefined);
         }}
         error={titleError}
-        hint="Daha önce verilmiş sertifikalardaki eğitim adı değişmez."
+        hint={t("admin.titleHint")}
         returnKeyType="done"
         onSubmitEditing={onSaveTitle}
       />
       {title.trim() !== video.title ? (
-        <Button title="Başlığı Kaydet" onPress={onSaveTitle} loading={saveTitle.isPending} />
+        <Button title={t("admin.saveTitle")} onPress={onSaveTitle} loading={saveTitle.isPending} />
       ) : null}
 
       <View style={styles.statusRow}>
         <View style={{ flex: 1, gap: 2 }}>
-          <Text style={styles.label}>Durum</Text>
+          <Text style={styles.label}>{t("admin.status")}</Text>
           <Text style={styles.meta}>
-            {active ? "Çalışanlar bu videoyu görüyor." : "Pasif: çalışanlara görünmüyor, ilerlemeleri korunuyor."}
+            {active ? t("admin.visible") : t("admin.hidden")}
           </Text>
         </View>
         <Switch
@@ -191,25 +193,26 @@ export default function AdminVideoDetailScreen() {
           disabled={status.isPending}
           onValueChange={(v) => status.mutate(v)}
           trackColor={{ true: colors.success, false: colors.border }}
-          accessibilityLabel={active ? "Videoyu pasife al" : "Videoyu aktif yap"}
+          accessibilityLabel={active ? t("admin.deactivateVideo") : t("admin.activateVideo")}
         />
       </View>
-      <Text style={styles.meta}>Süre: {formatDuration(video.durationSeconds)}</Text>
+      <Text style={styles.meta}>{t("admin.durationValue", { duration: formatDuration(video.durationSeconds) })}</Text>
 
       <Completions detail={detail} />
 
       <View style={{ marginTop: spacing.lg }}>
-        <Button title="Videoyu Sil" variant="danger" onPress={() => void onDelete()} loading={remove.isPending} />
+        <Button title={t("admin.deleteVideo")} variant="danger" onPress={() => void onDelete()} loading={remove.isPending} />
       </View>
     </ScrollView>
   );
 }
 
 function Completions({ detail }: { detail: AdminVideoDetail }) {
+  const { t } = useI18n();
   return (
     <View style={{ gap: spacing.md, marginTop: spacing.md }}>
-      <Text style={styles.section}>Tamamlayanlar ({detail.totalCompleted})</Text>
-      {detail.companies.length === 0 ? <Text style={styles.meta}>Henüz bu eğitimi tamamlayan yok.</Text> : null}
+      <Text style={styles.section}>{t("admin.completions", { count: detail.totalCompleted })}</Text>
+      {detail.companies.length === 0 ? <Text style={styles.meta}>{t("admin.noCompletions")}</Text> : null}
       {detail.companies.map(({ company, employees }) => (
         <View key={company.id} style={styles.companyCard}>
           <View style={styles.companyHead}>
@@ -217,7 +220,7 @@ function Completions({ detail }: { detail: AdminVideoDetail }) {
               <Text style={styles.companyName}>{company.name}</Text>
               <Text style={styles.meta}>{company.code}</Text>
             </View>
-            <Badge label={`${employees.length} kişi`} kind="info" />
+            <Badge label={t("admin.people", { count: employees.length })} kind="info" />
           </View>
           {employees.map((e) => (
             <EmployeeRow key={e.id} employee={e} />
@@ -229,16 +232,17 @@ function Completions({ detail }: { detail: AdminVideoDetail }) {
 }
 
 function EmployeeRow({ employee: e }: { employee: VideoCompletion }) {
+  const { t } = useI18n();
   return (
     <View style={styles.employee}>
       <View style={{ flex: 1, gap: 2 }}>
         <Text style={styles.employeeName}>
           {e.firstName} {e.lastName}
-          {e.status === "PASSIVE" ? <Text style={styles.meta}> (pasif)</Text> : null}
+          {e.status === "PASSIVE" ? <Text style={styles.meta}>{t("common.passiveSuffix")}</Text> : null}
         </Text>
-        <Text style={styles.meta}>Tamamlama: {formatDate(e.completedAt)}</Text>
+        <Text style={styles.meta}>{t("admin.completedOn", { date: formatDate(e.completedAt) })}</Text>
       </View>
-      {e.certificate ? <Badge label={e.certificate.certificateNumber} kind="success" /> : <Badge label="Sertifika bekliyor" kind="warning" />}
+      {e.certificate ? <Badge label={e.certificate.certificateNumber} kind="success" /> : <Badge label={t("admin.certificatePending")} kind="warning" />}
     </View>
   );
 }

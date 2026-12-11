@@ -4,12 +4,15 @@ import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/auth/AuthProvider";
 import { ApiError } from "@/api/client";
+import { LanguageSwitch } from "@/components/LanguageSwitch";
 import { Banner, Button, LinkText, Screen, TextField } from "@/components/ui";
+import { useI18n } from "@/i18n";
 import { collectErrors, required } from "@/lib/validation";
 import { colors, font, spacing } from "@/theme";
 
 export default function LoginScreen() {
   const { signIn } = useAuth();
+  const { t } = useI18n();
   const insets = useSafeAreaInsets();
   const passwordRef = useRef<TextInputInstance>(null);
   const [username, setUsername] = useState("");
@@ -19,7 +22,10 @@ export default function LoginScreen() {
   const [loading, setLoading] = useState(false);
 
   async function submit() {
-    const found = collectErrors({ username: required(username, "Kullanıcı adı"), password: required(password, "Şifre") });
+    const found = collectErrors({
+      username: required(username, t("common.username")),
+      password: required(password, t("common.password")),
+    });
     setErrors(found);
     setFormError(undefined);
     if (Object.keys(found).length) return;
@@ -35,7 +41,7 @@ export default function LoginScreen() {
         setErrors(err.fieldErrors);
         setFormError(err.message);
       } else {
-        setFormError("Beklenmeyen bir hata oluştu.");
+        setFormError(t("common.unexpectedError"));
       }
     } finally {
       setLoading(false);
@@ -44,7 +50,8 @@ export default function LoginScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
-      <View style={[styles.hero, { paddingTop: insets.top + spacing.xxl }]}>
+      <View style={[styles.hero, { paddingTop: insets.top + spacing.md }]}>
+        <LanguageSwitch compact />
         <Image
           source={require("../../assets/logo.png")}
           style={styles.logo}
@@ -52,12 +59,12 @@ export default function LoginScreen() {
           accessibilityRole="image"
           accessibilityLabel="AKKAŞ İSG"
         />
-        <Text style={styles.tagline}>İş Sağlığı ve Güvenliği Eğitimleri</Text>
+        <Text style={styles.tagline}>{t("auth.tagline")}</Text>
       </View>
       <Screen>
         {formError ? <Banner>{formError}</Banner> : null}
         <TextField
-          label="Kullanıcı adı"
+          label={t("common.username")}
           value={username}
           onChangeText={setUsername}
           error={errors.username}
@@ -69,7 +76,7 @@ export default function LoginScreen() {
         />
         <TextField
           ref={passwordRef}
-          label="Şifre"
+          label={t("common.password")}
           value={password}
           onChangeText={setPassword}
           error={errors.password}
@@ -80,11 +87,11 @@ export default function LoginScreen() {
           returnKeyType="go"
           onSubmitEditing={submit}
         />
-        <Button title="Giriş Yap" onPress={submit} loading={loading} />
-        <Text style={styles.note}>Şifrenizi unuttuysanız yöneticinize başvurun.</Text>
+        <Button title={t("auth.signIn")} onPress={submit} loading={loading} />
+        <Text style={styles.note}>{t("auth.forgotPassword")}</Text>
         <View style={styles.divider} />
-        <Text style={styles.note}>Firma çalışanı mısınız?</Text>
-        <LinkText onPress={() => router.push("/register")}>Firma koduyla kayıt olun</LinkText>
+        <Text style={styles.note}>{t("auth.areYouEmployee")}</Text>
+        <LinkText onPress={() => router.push("/register")}>{t("auth.registerWithCode")}</LinkText>
       </Screen>
     </View>
   );

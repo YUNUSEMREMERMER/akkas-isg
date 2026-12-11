@@ -4,9 +4,11 @@ import { useQuery } from "@tanstack/react-query";
 import { myApi } from "@/api/my";
 import { EmptyState, ErrorState, ListRow, Loading } from "@/components/list";
 import { formatDate } from "@/lib/format";
+import { useI18n } from "@/i18n";
 import { colors, spacing } from "@/theme";
 
 export default function MyCertificatesScreen() {
+  const { t } = useI18n();
   const query = useQuery({ queryKey: ["my", "certificates"], queryFn: myApi.certificates });
   if (query.isPending) return <Loading />;
   if (query.isError) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />;
@@ -28,8 +30,8 @@ export default function MyCertificatesScreen() {
       ListEmptyComponent={
         <EmptyState
           icon="ribbon-outline"
-          title="Henüz sertifikanız yok"
-          message="Bir eğitimi tamamladığınızda, yöneticiniz sertifikanızı oluşturunca burada görünür."
+          title={t("employee.noCertificates")}
+          message={t("employee.noCertificatesText")}
         />
       }
     />

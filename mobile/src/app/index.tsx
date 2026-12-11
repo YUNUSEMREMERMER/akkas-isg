@@ -2,12 +2,13 @@ import { ActivityIndicator, Text } from "react-native";
 import { Redirect } from "expo-router";
 import { useAuth } from "@/auth/AuthProvider";
 import { Button, Centered } from "@/components/ui";
-import { NETWORK_ERROR_MESSAGE } from "@/api/client";
+import { useI18n } from "@/i18n";
 import { colors, font } from "@/theme";
 
 /** Giriş noktası: oturuma ve role göre doğru ekrana yönlendirir. */
 export default function Index() {
   const { status, user, retry } = useAuth();
+  const { t } = useI18n();
 
   if (status === "loading") {
     return (
@@ -20,8 +21,8 @@ export default function Index() {
   if (status === "offline") {
     return (
       <Centered>
-        <Text style={{ fontSize: font.lg, color: colors.text, textAlign: "center" }}>{NETWORK_ERROR_MESSAGE}</Text>
-        <Button title="Tekrar Dene" onPress={retry} />
+        <Text style={{ fontSize: font.lg, color: colors.text, textAlign: "center" }}>{t("common.networkError")}</Text>
+        <Button title={t("common.retry")} onPress={retry} />
       </Centered>
     );
   }

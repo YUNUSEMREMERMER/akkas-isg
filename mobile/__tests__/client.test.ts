@@ -1,5 +1,6 @@
 import { ApiError, absoluteUrl, request, setSessionExpiredHandler } from "@/api/client";
 import { tokenStore } from "@/api/tokenStore";
+import { setLang } from "@/i18n";
 
 jest.mock("expo-secure-store", () => {
   const store = new Map<string, string>();
@@ -22,6 +23,7 @@ globalThis.fetch = fetchMock as unknown as typeof fetch;
 beforeEach(async () => {
   fetchMock.mockReset();
   await tokenStore.clear();
+  await setLang("tr");
 });
 
 describe("API istemcisi", () => {
@@ -32,6 +34,18 @@ describe("API istemcisi", () => {
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toBe("http://localhost:3000/api/v1/my/videos?page=2");
     expect(init.headers.Authorization).toBe("Bearer A1");
+    expect(init.headers["Accept-Language"]).toBe("tr");
+  });
+
+  it("sunucudan mesajları uygulamanın dilinde ister", async () => {
+    await setLang("en");
+    fetchMock.mockRejectedValueOnce(new TypeError("Network request failed"));
+    await expect(request("/auth/me", { auth: false })).rejects.toMatchObject({
+      message: "Could not reach the server. Please check your internet connection.",
+    });
+    fetchMock.mockResolvedValueOnce(json(200, { ok: true }));
+    await request("/auth/me", { auth: false });
+    expect(fetchMock.mock.calls[1][1].headers["Accept-Language"]).toBe("en");
   });
 
   it("backend hatasını ApiError'a çevirir; alan hatalarını ayırır", async () => {

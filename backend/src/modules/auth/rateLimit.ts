@@ -1,10 +1,14 @@
 import type { Request, RequestHandler } from "express";
 import { ipKeyGenerator, rateLimit } from "express-rate-limit";
+import { requestLang, translate } from "../../lib/i18n.js";
 import { normalizeUsername } from "../../lib/username.js";
 
-const TOO_MANY = {
-  error: { code: "TOO_MANY_ATTEMPTS", message: "Çok fazla hatalı deneme yapıldı. Lütfen biraz sonra tekrar deneyin." },
-};
+const TOO_MANY = (req: Request) => ({
+  error: {
+    code: "TOO_MANY_ATTEMPTS",
+    message: translate("Çok fazla hatalı deneme yapıldı. Lütfen biraz sonra tekrar deneyin.", requestLang(req)),
+  },
+});
 
 const clientIp = (req: Request) => ipKeyGenerator(req.ip ?? "unknown");
 
@@ -30,7 +34,7 @@ export function createLoginLimiters(opts: {
     legacyHeaders: false,
     skipSuccessfulRequests: true,
     skip: () => !opts.enabled,
-    message: TOO_MANY,
+    message: (req: Request) => TOO_MANY(req),
   };
   const perAccount = rateLimit({
     ...common,
@@ -53,6 +57,6 @@ export function createRegisterLimiter(opts: { windowMs: number; limit: number; e
     legacyHeaders: false,
     skip: () => !opts.enabled,
     keyGenerator: clientIp,
-    message: TOO_MANY,
+    message: (req: Request) => TOO_MANY(req),
   });
 }

@@ -9,6 +9,7 @@ import { EmptyState, ErrorState, Loading, nextPageParam } from "@/components/lis
 import { Banner, Button } from "@/components/ui";
 import { confirm } from "@/lib/confirm";
 import { formatDate } from "@/lib/format";
+import { useI18n } from "@/i18n";
 import { colors, font, radius, spacing } from "@/theme";
 
 const keyOf = (p: { employee: { id: string }; video: { id: string } }) => `${p.employee.id}:${p.video.id}`;
@@ -16,6 +17,7 @@ const keyOf = (p: { employee: { id: string }; video: { id: string } }) => `${p.e
 /** Tamamlanmış eğitimler için tekli veya toplu sertifika oluşturma. */
 export default function PendingCertificatesScreen() {
   const insets = useSafeAreaInsets();
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [message, setMessage] = useState<{ kind: "success" | "error"; text: string }>();
@@ -34,7 +36,7 @@ export default function PendingCertificatesScreen() {
       companyApi.createCertificates(list.map((i) => ({ employeeId: i.employee.id, videoId: i.video.id }))),
     onSuccess: (r) => {
       setSelected(new Set());
-      setMessage({ kind: "success", text: `${r.certificates.length} sertifika oluşturuldu.` });
+      setMessage({ kind: "success", text: t("manager.certificatesCreated", { count: r.certificates.length }) });
       void queryClient.invalidateQueries({ queryKey: ["company"] });
     },
     onError: (err) => {
@@ -47,7 +49,7 @@ export default function PendingCertificatesScreen() {
         setMessage({ kind: "error", text: `${err.message}\n${lines.join("\n")}` });
         void query.refetch();
       } else {
-        setMessage({ kind: "error", text: err instanceof ApiError ? err.message : "Beklenmeyen bir hata oluştu." });
+        setMessage({ kind: "error", text: err instanceof ApiError ? err.message : t("common.unexpectedError") });
       }
     },
   });
@@ -66,9 +68,9 @@ export default function PendingCertificatesScreen() {
     if (!list.length) return;
     setMessage(undefined);
     const ok = await confirm({
-      title: `${list.length} sertifika oluşturulsun mu?`,
-      message: "Sertifikalar oluşturulduğunda çalışanlar kendi uygulamalarında görüp indirebilir.",
-      confirmText: "Oluştur",
+      title: t("manager.createManyTitle", { count: list.length }),
+      message: t("manager.createManyText"),
+      confirmText: t("common.create"),
     });
     if (ok) create.mutate(list);
   }
@@ -98,7 +100,7 @@ export default function PendingCertificatesScreen() {
                 accessibilityState={{ checked: allSelected }}
               >
                 <Ionicons name={allSelected ? "checkbox" : "square-outline"} size={22} color={colors.primary} />
-                <Text style={styles.selectAllText}>Tümünü seç ({items.length})</Text>
+                <Text style={styles.selectAllText}>{t("manager.selectAll", { count: items.length })}</Text>
               </Pressable>
             ) : null}
           </View>
@@ -118,22 +120,22 @@ export default function PendingCertificatesScreen() {
               <View style={{ flex: 1, gap: 2 }}>
                 <Text style={styles.name}>
                   {item.employee.firstName} {item.employee.lastName}
-                  {item.employee.status === "PASSIVE" ? <Text style={styles.muted}> (pasif)</Text> : null}
+                  {item.employee.status === "PASSIVE" ? <Text style={styles.muted}>{t("common.passiveSuffix")}</Text> : null}
                 </Text>
                 <Text style={styles.training}>{item.video.title}</Text>
-                <Text style={styles.muted}>Tamamlanma: {formatDate(item.completedAt)}</Text>
+                <Text style={styles.muted}>{t("manager.completedOnValue", { date: formatDate(item.completedAt) })}</Text>
               </View>
             </Pressable>
           );
         }}
         ListEmptyComponent={
-          <EmptyState icon="checkmark-done-outline" title="Sertifika bekleyen eğitim yok" message="Tüm tamamlanan eğitimler için sertifika oluşturuldu." />
+          <EmptyState icon="checkmark-done-outline" title={t("manager.noAwaiting")} message={t("manager.noAwaitingText")} />
         }
       />
       {items.length ? (
         <View style={[styles.footer, { paddingBottom: insets.bottom + spacing.md }]}>
           <Button
-            title={selected.size ? `Seçilenler için Sertifika Oluştur (${selected.size})` : "Sertifika oluşturmak için seçin"}
+            title={selected.size ? t("manager.createSelected", { count: selected.size }) : t("manager.selectToCreate")}
             onPress={() => void submit()}
             disabled={!selected.size}
             loading={create.isPending}

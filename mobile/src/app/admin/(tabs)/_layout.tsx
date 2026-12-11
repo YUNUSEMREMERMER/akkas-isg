@@ -2,16 +2,18 @@ import { Pressable } from "react-native";
 import { router, Tabs } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { tabIcon, tabScreenOptions } from "@/components/tabOptions";
+import { useI18n } from "@/i18n";
 import { colors } from "@/theme";
 
 export default function AdminTabs() {
+  const { t } = useI18n();
   return (
     <Tabs screenOptions={tabScreenOptions}>
       <Tabs.Screen
         name="index"
         options={{
-          title: "Firma Yetkilileri",
-          tabBarLabel: "Yetkililer",
+          title: t("admin.managersTitle"),
+          tabBarLabel: t("admin.managersTab"),
           tabBarIcon: tabIcon("people-outline"),
           headerRight: () => (
             <Pressable
@@ -19,7 +21,7 @@ export default function AdminTabs() {
               hitSlop={12}
               style={{ marginRight: 16 }}
               accessibilityRole="button"
-              accessibilityLabel="Yeni firma yetkilisi"
+              accessibilityLabel={t("admin.newManager")}
             >
               <Ionicons name="add-circle-outline" size={26} color={colors.white} />
             </Pressable>
@@ -28,9 +30,9 @@ export default function AdminTabs() {
       />
       <Tabs.Screen
         name="videos"
-        options={{ title: "Eğitim Videoları", tabBarLabel: "Videolar", tabBarIcon: tabIcon("play-circle-outline") }}
+        options={{ title: t("admin.videosTitle"), tabBarLabel: t("admin.videosTab"), tabBarIcon: tabIcon("play-circle-outline") }}
       />
-      <Tabs.Screen name="profile" options={{ title: "Profil", tabBarIcon: tabIcon("person-circle-outline") }} />
+      <Tabs.Screen name="profile" options={{ title: t("common.profile"), tabBarIcon: tabIcon("person-circle-outline") }} />
     </Tabs>
   );
 }

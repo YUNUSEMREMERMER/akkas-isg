@@ -1,4 +1,5 @@
 import { API_URL } from "@/config";
+import { getLang, t } from "@/i18n";
 import { tokenStore, type Tokens } from "./tokenStore";
 import type { AuthResult, FieldError } from "./types";
 
@@ -25,7 +26,6 @@ export class ApiError extends Error {
   }
 }
 
-export const NETWORK_ERROR_MESSAGE = "Sunucuya ulaşılamadı. İnternet bağlantınızı kontrol edin.";
 
 type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
@@ -54,7 +54,8 @@ function buildUrl(path: string, query?: RequestOptions["query"]): string {
 }
 
 async function send(path: string, opts: RequestOptions, accessToken?: string): Promise<Response> {
-  const headers: Record<string, string> = { Accept: "application/json" };
+  // Sunucu hata mesajlarını uygulamanın dilinde döner
+  const headers: Record<string, string> = { Accept: "application/json", "Accept-Language": getLang() };
   // FormData (dosya yükleme) gönderilirken Content-Type'ı sistem belirler
   const isForm = typeof FormData !== "undefined" && opts.body instanceof FormData;
   if (opts.body !== undefined && !isForm) headers["Content-Type"] = "application/json";
@@ -68,7 +69,7 @@ async function send(path: string, opts: RequestOptions, accessToken?: string): P
   } catch (err) {
     // Asıl hata geliştirme konsolunda görünsün (ör. desteklenmeyen istek gövdesi)
     console.warn(`İstek gönderilemedi: ${opts.method ?? "GET"} ${path}`, err);
-    throw new ApiError(0, "NETWORK_ERROR", NETWORK_ERROR_MESSAGE);
+    throw new ApiError(0, "NETWORK_ERROR", t("common.networkError"));
   }
 }
 
@@ -80,7 +81,7 @@ async function parse<T>(res: Response): Promise<T> {
   throw new ApiError(
     res.status,
     err?.code ?? "UNKNOWN_ERROR",
-    err?.message ?? "Beklenmeyen bir hata oluştu.",
+    err?.message ?? t("common.unexpectedError"),
     err?.details,
   );
 }
@@ -123,7 +124,7 @@ export async function request<T>(path: string, opts: RequestOptions = {}): Promi
         refreshing = null;
       });
       const next = await refreshing;
-      if (!next) throw new ApiError(401, "SESSION_EXPIRED", "Oturumunuzun süresi doldu. Lütfen tekrar giriş yapın.");
+      if (!next) throw new ApiError(401, "SESSION_EXPIRED", t("common.sessionExpired"));
       res = await send(path, opts, next.accessToken);
     } else if (body?.error?.code === "ACCOUNT_INACTIVE") {
       await tokenStore.clear();

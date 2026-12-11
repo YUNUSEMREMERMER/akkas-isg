@@ -9,20 +9,22 @@ import { EmptyState, FilterChips, ListRow, nextPageParam, PagedList, SearchBar }
 import { Banner, Button } from "@/components/ui";
 import { confirm } from "@/lib/confirm";
 import { formatDate } from "@/lib/format";
+import { useI18n, type TKey } from "@/i18n";
 import { useDebounced } from "@/lib/useDebounced";
 import { colors, font, radius, spacing } from "@/theme";
 
 type StatusFilter = "ALL" | "PENDING" | "ACTIVE" | "PASSIVE";
-const FILTERS: { value: StatusFilter; label: string }[] = [
-  { value: "ALL", label: "Tümü" },
-  { value: "PENDING", label: "Onay Bekleyen" },
-  { value: "ACTIVE", label: "Aktif" },
-  { value: "PASSIVE", label: "Pasif" },
+const FILTERS: { value: StatusFilter; label: TKey }[] = [
+  { value: "ALL", label: "common.all" },
+  { value: "PENDING", label: "manager.pendingFilter" },
+  { value: "ACTIVE", label: "common.active" },
+  { value: "PASSIVE", label: "common.passive" },
 ];
 const isFilter = (v: unknown): v is StatusFilter => FILTERS.some((f) => f.value === v);
 
 export default function EmployeesScreen() {
   const params = useLocalSearchParams<{ status?: string }>();
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<StatusFilter>(isFilter(params.status) ? params.status : "ALL");
@@ -44,12 +46,12 @@ export default function EmployeesScreen() {
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["company"] });
   const onError = (err: unknown) =>
-    setMessage({ kind: "error", text: err instanceof ApiError ? err.message : "Beklenmeyen bir hata oluştu." });
+    setMessage({ kind: "error", text: err instanceof ApiError ? err.message : t("common.unexpectedError") });
 
   const approve = useMutation({
     mutationFn: (e: Employee) => companyApi.approve(e.id),
     onSuccess: (_r, e) => {
-      setMessage({ kind: "success", text: `${e.firstName} ${e.lastName} onaylandı; artık giriş yapabilir.` });
+      setMessage({ kind: "success", text: t("manager.approved", { name: `${e.firstName} ${e.lastName}` }) });
       void refresh();
     },
     onError,
@@ -58,7 +60,7 @@ export default function EmployeesScreen() {
   const reject = useMutation({
     mutationFn: (e: Employee) => companyApi.reject(e.id),
     onSuccess: (_r, e) => {
-      setMessage({ kind: "success", text: `${e.firstName} ${e.lastName} kaydı reddedildi.` });
+      setMessage({ kind: "success", text: t("manager.rejected", { name: `${e.firstName} ${e.lastName}` }) });
       void refresh();
     },
     onError,
@@ -67,9 +69,9 @@ export default function EmployeesScreen() {
   async function onReject(e: Employee) {
     setMessage(undefined);
     const ok = await confirm({
-      title: "Kayıt reddedilsin mi?",
-      message: `${e.firstName} ${e.lastName} (${e.username}) kaydı silinir. Kişi isterse yeniden kayıt olabilir.`,
-      confirmText: "Reddet",
+      title: t("manager.rejectTitle"),
+      message: t("manager.rejectText", { name: `${e.firstName} ${e.lastName}`, username: e.username }),
+      confirmText: t("common.reject"),
       destructive: true,
     });
     if (ok) reject.mutate(e);
@@ -83,8 +85,8 @@ export default function EmployeesScreen() {
       header={
         <View style={{ gap: spacing.md }}>
           {message ? <Banner kind={message.kind}>{message.text}</Banner> : null}
-          <SearchBar value={search} onChangeText={setSearch} placeholder="Ad, soyad veya kullanıcı adı" />
-          <FilterChips<StatusFilter> options={FILTERS} value={status} onChange={setStatus} />
+          <SearchBar value={search} onChangeText={setSearch} placeholder={t("manager.employeeSearch")} />
+          <FilterChips<StatusFilter> options={FILTERS.map((f) => ({ value: f.value, label: t(f.label) }))} value={status} onChange={setStatus} />
         </View>
       }
       renderItem={({ item }) =>
@@ -94,12 +96,12 @@ export default function EmployeesScreen() {
               {item.firstName} {item.lastName}
             </Text>
             <Text style={styles.meta}>
-              @{item.username} · Kayıt: {formatDate(item.createdAt)}
+              @{item.username} · {t("manager.registeredOn", { date: formatDate(item.createdAt) })}
             </Text>
             <View style={styles.actions}>
               <View style={{ flex: 1 }}>
                 <Button
-                  title="Reddet"
+                  title={t("common.reject")}
                   variant="secondary"
                   onPress={() => void onReject(item)}
                   disabled={busyId === item.id}
@@ -107,7 +109,7 @@ export default function EmployeesScreen() {
               </View>
               <View style={{ flex: 1 }}>
                 <Button
-                  title="Onayla"
+                  title={t("common.approve")}
                   onPress={() => {
                     setMessage(undefined);
                     approve.mutate(item);
@@ -129,14 +131,14 @@ export default function EmployeesScreen() {
       }
       empty={
         q ? (
-          <EmptyState icon="search-outline" title="Sonuç bulunamadı" />
+          <EmptyState icon="search-outline" title={t("common.noResults")} />
         ) : status === "PENDING" ? (
-          <EmptyState icon="checkmark-done-outline" title="Onay bekleyen kayıt yok" />
+          <EmptyState icon="checkmark-done-outline" title={t("manager.noPending")} />
         ) : (
           <EmptyState
             icon="people-outline"
-            title="Henüz çalışan yok"
-            message="Çalışanlarınız firma kodunuzla kayıt olduğunda burada görünür. Firma kodunu Ana Sayfa'dan paylaşabilirsiniz."
+            title={t("manager.noEmployees")}
+            message={t("manager.noEmployeesText")}
           />
         )
       }

@@ -6,10 +6,12 @@ import { adminApi, type Manager, type ManagerInput } from "@/api/admin";
 import { ApiError } from "@/api/client";
 import { TemporaryPasswordCard } from "@/components/TemporaryPasswordCard";
 import { Banner, Button, Card, Screen, TextField } from "@/components/ui";
-import { collectErrors, PASSWORD_HINT, passwordProblem, required } from "@/lib/validation";
+import { tBold, useI18n } from "@/i18n";
+import { collectErrors, passwordHint, passwordProblem, required } from "@/lib/validation";
 import { colors, font, spacing } from "@/theme";
 
 export default function NewManagerScreen() {
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   const [form, setForm] = useState({ companyCode: "", companyName: "", firstName: "", lastName: "", username: "", password: "" });
   const [autoPassword, setAutoPassword] = useState(true);
@@ -31,11 +33,11 @@ export default function NewManagerScreen() {
 
   function submit() {
     const found = collectErrors({
-      companyCode: required(form.companyCode, "Firma kodu"),
-      companyName: required(form.companyName, "Firma unvanı"),
-      firstName: required(form.firstName, "Ad"),
-      lastName: required(form.lastName, "Soyad"),
-      username: required(form.username, "Kullanıcı adı"),
+      companyCode: required(form.companyCode, t("common.companyCode")),
+      companyName: required(form.companyName, t("common.companyName")),
+      firstName: required(form.firstName, t("common.firstName")),
+      lastName: required(form.lastName, t("common.lastName")),
+      username: required(form.username, t("common.username")),
       password: autoPassword ? undefined : passwordProblem(form.password),
     });
     setErrors(found);
@@ -49,30 +51,24 @@ export default function NewManagerScreen() {
     return (
       <Screen>
         <Banner kind="success">
-          {manager.firstName} {manager.lastName}, {manager.company.name} firmasının yetkilisi olarak oluşturuldu.
+          {t("admin.managerCreated", { name: `${manager.firstName} ${manager.lastName}`, company: manager.company.name })}
         </Banner>
         {temporaryPassword ? (
           <TemporaryPasswordCard username={manager.username} password={temporaryPassword} />
         ) : (
           <Card>
-            <Text style={styles.text}>
-              Kullanıcı adı: <Text style={{ fontWeight: "700" }}>{manager.username}</Text>
-              {"\n"}Şifre: girdiğiniz şifre. Yetkili ilk girişte kendi şifresini belirleyecek.
-            </Text>
+            <Text style={styles.text}>{tBold("admin.ownPassword", { username: manager.username })}</Text>
           </Card>
         )}
         <Card>
-          <Text style={styles.text}>
-            Firma kodu <Text style={{ fontWeight: "700" }}>{manager.company.code}</Text>. Yetkili bu kodu çalışanlarıyla
-            paylaşacak; çalışanlar kayıt olurken bu kodu girecek.
-          </Text>
+          <Text style={styles.text}>{tBold("admin.shareCodeInfo", { code: manager.company.code })}</Text>
         </Card>
         <Button
-          title="Yetkili Detayına Git"
+          title={t("admin.goToManager")}
           variant="secondary"
           onPress={() => router.replace({ pathname: "/admin/managers/[id]", params: { id: manager.id } })}
         />
-        <Button title="Tamam" onPress={() => router.back()} />
+        <Button title={t("common.ok")} onPress={() => router.back()} />
       </Screen>
     );
   }
@@ -80,24 +76,24 @@ export default function NewManagerScreen() {
   return (
     <Screen>
       {mutation.error ? (
-        <Banner>{mutation.error instanceof ApiError ? mutation.error.message : "Beklenmeyen bir hata oluştu."}</Banner>
+        <Banner>{mutation.error instanceof ApiError ? mutation.error.message : t("common.unexpectedError")}</Banner>
       ) : null}
-      <Text style={styles.section}>Firma</Text>
+      <Text style={styles.section}>{t("common.company")}</Text>
       <TextField
-        label="Firma kodu"
+        label={t("common.companyCode")}
         value={form.companyCode}
         onChangeText={set("companyCode")}
         error={errors.companyCode}
-        hint="Çalışanlar kayıt olurken bu kodu girecek."
+        hint={t("admin.companyCodeHint")}
         autoCapitalize="characters"
       />
-      <TextField label="Firma unvanı" value={form.companyName} onChangeText={set("companyName")} error={errors.companyName} hint="Sertifikalara bu unvan basılır." />
+      <TextField label={t("common.companyName")} value={form.companyName} onChangeText={set("companyName")} error={errors.companyName} hint={t("admin.companyNameHint")} />
 
-      <Text style={styles.section}>Yetkili</Text>
-      <TextField label="Ad" value={form.firstName} onChangeText={set("firstName")} error={errors.firstName} />
-      <TextField label="Soyad" value={form.lastName} onChangeText={set("lastName")} error={errors.lastName} />
+      <Text style={styles.section}>{t("admin.managerSection")}</Text>
+      <TextField label={t("common.firstName")} value={form.firstName} onChangeText={set("firstName")} error={errors.firstName} />
+      <TextField label={t("common.lastName")} value={form.lastName} onChangeText={set("lastName")} error={errors.lastName} />
       <TextField
-        label="Kullanıcı adı"
+        label={t("common.username")}
         value={form.username}
         onChangeText={set("username")}
         error={errors.username}
@@ -105,27 +101,27 @@ export default function NewManagerScreen() {
       />
 
       <View style={styles.switchRow}>
-        <Text style={styles.switchLabel}>Geçici şifreyi sistem oluştursun</Text>
+        <Text style={styles.switchLabel}>{t("admin.autoPassword")}</Text>
         <Switch
           value={autoPassword}
           onValueChange={setAutoPassword}
           trackColor={{ true: colors.primary, false: colors.border }}
-          accessibilityLabel="Geçici şifreyi sistem oluştursun"
+          accessibilityLabel={t("admin.autoPassword")}
         />
       </View>
       {!autoPassword ? (
         <TextField
-          label="Geçici şifre"
+          label={t("common.temporaryPassword")}
           value={form.password}
           onChangeText={set("password")}
           error={errors.password}
-          hint={PASSWORD_HINT}
+          hint={passwordHint()}
           password
           autoCapitalize="none"
         />
       ) : null}
 
-      <Button title="Yetkiliyi Oluştur" onPress={submit} loading={mutation.isPending} />
+      <Button title={t("admin.createManager")} onPress={submit} loading={mutation.isPending} />
     </Screen>
   );
 }

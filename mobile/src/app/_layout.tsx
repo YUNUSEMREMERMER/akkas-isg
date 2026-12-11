@@ -5,6 +5,7 @@ import { StatusBar } from "expo-status-bar";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AuthProvider, useAuth } from "@/auth/AuthProvider";
 import { ApiError } from "@/api/client";
+import { I18nGate, useI18n } from "@/i18n";
 import { colors } from "@/theme";
 
 void SplashScreen.preventAutoHideAsync();
@@ -21,13 +22,15 @@ const queryClient = new QueryClient({
 
 export default function RootLayout() {
   return (
-    <QueryClientProvider client={queryClient}>
-      <AuthProvider>
-        <StatusBar style="light" />
-        <SplashController />
-        <RootNavigator />
-      </AuthProvider>
-    </QueryClientProvider>
+    <I18nGate>
+      <QueryClientProvider client={queryClient}>
+        <AuthProvider>
+          <StatusBar style="light" />
+          <SplashController />
+          <RootNavigator />
+        </AuthProvider>
+      </QueryClientProvider>
+    </I18nGate>
   );
 }
 
@@ -46,6 +49,7 @@ function SplashController() {
  */
 function RootNavigator() {
   const { status, user } = useAuth();
+  const { t } = useI18n();
   const signedIn = status === "signedIn" && !!user;
   const mustChangePassword = signedIn && user.mustChangePassword;
   const ready = signedIn && !user.mustChangePassword;
@@ -64,14 +68,14 @@ function RootNavigator() {
 
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="login" options={{ headerShown: false }} />
-        <Stack.Screen name="register" options={{ title: "Kayıt Ol" }} />
-        <Stack.Screen name="pending" options={{ title: "Onay Bekleniyor", headerBackVisible: false }} />
+        <Stack.Screen name="register" options={{ title: t("auth.registerTitle") }} />
+        <Stack.Screen name="pending" options={{ title: t("auth.pendingTitle"), headerBackVisible: false }} />
       </Stack.Protected>
 
       <Stack.Protected guard={mustChangePassword}>
         <Stack.Screen
           name="set-password"
-          options={{ title: "Yeni Şifre Belirle", headerBackVisible: false, gestureEnabled: false }}
+          options={{ title: t("auth.setPasswordTitle"), headerBackVisible: false, gestureEnabled: false }}
         />
       </Stack.Protected>
 
@@ -86,7 +90,7 @@ function RootNavigator() {
       </Stack.Protected>
 
       <Stack.Protected guard={ready}>
-        <Stack.Screen name="change-password" options={{ title: "Şifre Değiştir" }} />
+        <Stack.Screen name="change-password" options={{ title: t("auth.changePasswordTitle") }} />
       </Stack.Protected>
     </Stack>
   );

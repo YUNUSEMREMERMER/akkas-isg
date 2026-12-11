@@ -16,9 +16,11 @@ import type { InfiniteData, UseInfiniteQueryResult } from "@tanstack/react-query
 import type { Page } from "@/api/types";
 import { ApiError } from "@/api/client";
 import { Button } from "@/components/ui";
+import { useI18n } from "@/i18n";
 import { colors, font, radius, spacing } from "@/theme";
 
 export function SearchBar({ value, onChangeText, placeholder }: { value: string; onChangeText(v: string): void; placeholder: string }) {
+  const { t } = useI18n();
   return (
     <View style={styles.search}>
       <Ionicons name="search" size={18} color={colors.textMuted} />
@@ -34,7 +36,7 @@ export function SearchBar({ value, onChangeText, placeholder }: { value: string;
         accessibilityLabel={placeholder}
       />
       {value ? (
-        <Pressable onPress={() => onChangeText("")} hitSlop={10} accessibilityLabel="Aramayı temizle">
+        <Pressable onPress={() => onChangeText("")} hitSlop={10} accessibilityLabel={t("common.clearSearch")}>
           <Ionicons name="close-circle" size={18} color={colors.textMuted} />
         </Pressable>
       ) : null}
@@ -100,12 +102,13 @@ export function EmptyState({ icon = "file-tray-outline", title, message }: { ico
 }
 
 export function ErrorState({ error, onRetry }: { error: unknown; onRetry(): void }) {
-  const message = error instanceof ApiError ? error.message : "Beklenmeyen bir hata oluştu.";
+  const { t } = useI18n();
+  const message = error instanceof ApiError ? error.message : t("common.unexpectedError");
   return (
     <View style={styles.empty}>
       <Ionicons name="cloud-offline-outline" size={44} color={colors.danger} />
       <Text style={styles.emptyText}>{message}</Text>
-      <Button title="Tekrar Dene" variant="secondary" onPress={onRetry} />
+      <Button title={t("common.retry")} variant="secondary" onPress={onRetry} />
     </View>
   );
 }

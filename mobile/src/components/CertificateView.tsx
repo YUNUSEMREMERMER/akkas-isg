@@ -5,6 +5,7 @@ import type { Certificate } from "@/api/company";
 import { Banner, Button } from "@/components/ui";
 import { formatDate, formatDuration } from "@/lib/format";
 import { openPdf, sharePdf } from "@/lib/pdf";
+import { useI18n } from "@/i18n";
 import { colors, font, radius, spacing } from "@/theme";
 
 function Row({ label, value }: { label: string; value: string }) {
@@ -18,6 +19,7 @@ function Row({ label, value }: { label: string; value: string }) {
 
 /** Sertifika detayı: yetkili ve çalışan ekranlarında ortak. */
 export function CertificateView({ certificate: c }: { certificate: Certificate }) {
+  const { t } = useI18n();
   const [busy, setBusy] = useState<"open" | "share">();
   const [error, setError] = useState<string>();
 
@@ -27,9 +29,9 @@ export function CertificateView({ certificate: c }: { certificate: Certificate }
     setBusy(kind);
     try {
       if (kind === "open") await openPdf(c.pdfUrl);
-      else await sharePdf(c.pdfUrl, `Sertifika_${c.certificateNumber}_${c.employeeFullName}`);
+      else await sharePdf(c.pdfUrl, t("certificate.fileName", { number: c.certificateNumber, name: c.employeeFullName }));
     } catch {
-      setError("PDF açılamadı. İnternet bağlantınızı kontrol edip tekrar deneyin.");
+      setError(t("certificate.pdfFailed"));
     } finally {
       setBusy(undefined);
     }
@@ -40,24 +42,24 @@ export function CertificateView({ certificate: c }: { certificate: Certificate }
       <View style={styles.card}>
         <View style={styles.head}>
           <Ionicons name="ribbon" size={32} color={colors.accent} />
-          <Text style={styles.title}>SERTİFİKA</Text>
+          <Text style={styles.title}>{t("certificate.heading")}</Text>
           <Text style={styles.number}>{c.certificateNumber}</Text>
         </View>
         <Text style={styles.name}>{c.employeeFullName}</Text>
         <Text style={styles.training}>“{c.videoTitle}”</Text>
         <View style={styles.divider} />
-        <Row label="Firma" value={c.companyName} />
-        <Row label="Eğitim süresi" value={formatDuration(c.videoDurationSeconds)} />
-        <Row label="Tamamlanma tarihi" value={formatDate(c.completedAt)} />
-        <Row label="Düzenlenme tarihi" value={formatDate(c.issuedAt)} />
-        <Row label="Düzenleyen" value={c.issuerFullName} />
+        <Row label={t("common.company")} value={c.companyName} />
+        <Row label={t("certificate.trainingDuration")} value={formatDuration(c.videoDurationSeconds)} />
+        <Row label={t("certificate.completedDate")} value={formatDate(c.completedAt)} />
+        <Row label={t("certificate.issuedDate")} value={formatDate(c.issuedAt)} />
+        <Row label={t("certificate.issuer")} value={c.issuerFullName} />
       </View>
       {error ? <Banner>{error}</Banner> : null}
       {c.pdfUrl ? (
         <>
-          <Button title="PDF'i Görüntüle" onPress={() => void run("open")} loading={busy === "open"} disabled={!!busy} />
+          <Button title={t("certificate.viewPdf")} onPress={() => void run("open")} loading={busy === "open"} disabled={!!busy} />
           <Button
-            title="İndir / Paylaş"
+            title={t("certificate.share")}
             variant="secondary"
             onPress={() => void run("share")}
             loading={busy === "share"}
@@ -65,7 +67,7 @@ export function CertificateView({ certificate: c }: { certificate: Certificate }
           />
         </>
       ) : (
-        <Banner kind="info">PDF hazırlanıyor. Birazdan tekrar deneyin.</Banner>
+        <Banner kind="info">{t("certificate.pdfPreparing")}</Banner>
       )}
     </ScrollView>
   );

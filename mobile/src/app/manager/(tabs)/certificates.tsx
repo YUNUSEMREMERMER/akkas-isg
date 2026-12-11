@@ -6,10 +6,12 @@ import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { companyApi } from "@/api/company";
 import { EmptyState, ListRow, nextPageParam, PagedList, SearchBar } from "@/components/list";
 import { formatDate } from "@/lib/format";
+import { useI18n } from "@/i18n";
 import { useDebounced } from "@/lib/useDebounced";
 import { colors, font, radius, spacing } from "@/theme";
 
 export default function CertificatesScreen() {
+  const { t } = useI18n();
   const [search, setSearch] = useState("");
   const q = useDebounced(search.trim());
   const summary = useQuery({ queryKey: ["company", "summary"], queryFn: companyApi.summary });
@@ -35,13 +37,13 @@ export default function CertificatesScreen() {
             >
               <Ionicons name="ribbon-outline" size={26} color={colors.accent} />
               <View style={{ flex: 1 }}>
-                <Text style={styles.pendingTitle}>{pending} eğitim sertifika bekliyor</Text>
-                <Text style={styles.pendingText}>Tamamlanan eğitimler için sertifika oluşturun</Text>
+                <Text style={styles.pendingTitle}>{t("manager.awaitingTrainings", { count: pending })}</Text>
+                <Text style={styles.pendingText}>{t("manager.awaitingText")}</Text>
               </View>
               <Ionicons name="chevron-forward" size={20} color={colors.white} />
             </Pressable>
           ) : null}
-          <SearchBar value={search} onChangeText={setSearch} placeholder="Çalışan, eğitim veya sertifika no" />
+          <SearchBar value={search} onChangeText={setSearch} placeholder={t("manager.certificateSearch")} />
         </View>
       }
       renderItem={({ item }) => (
@@ -53,12 +55,12 @@ export default function CertificatesScreen() {
       )}
       empty={
         q ? (
-          <EmptyState icon="search-outline" title="Sonuç bulunamadı" />
+          <EmptyState icon="search-outline" title={t("common.noResults")} />
         ) : (
           <EmptyState
             icon="ribbon-outline"
-            title="Henüz sertifika oluşturulmadı"
-            message="Çalışanlarınız eğitimleri tamamladığında buradan sertifika oluşturabilirsiniz."
+            title={t("manager.noCertificates")}
+            message={t("manager.noCertificatesText")}
           />
         )
       }

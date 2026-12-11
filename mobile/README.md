@@ -59,10 +59,19 @@ src/
   api/                    Backend istemcisi, tipler, oturum anahtarı deposu
   auth/AuthProvider.tsx   Oturum durumu (giriş, çıkış, açılışta oturumu geri yükleme)
   components/             Ortak arayüz bileşenleri
-  lib/                    Yardımcılar (form doğrulama)
+  i18n/                   Dil desteği: tr.ts (Türkçe), en.ts (İngilizce), t() ve useI18n()
+  lib/                    Yardımcılar (form doğrulama, tarih/süre biçimleri, PDF, depolama)
   theme.ts                Renkler ve ölçüler
 __tests__/                Birim testleri
 ```
+
+## Dil desteği (Türkçe / İngilizce)
+
+- Uygulama ilk açılışta telefonun diline göre açılır: telefon Türkçeyse Türkçe, değilse İngilizce.
+- Dil, giriş ekranının sağ üstündeki TR/EN seçiciden veya Profil sekmesinden değiştirilir. Seçim cihazda saklanır ve hemen uygulanır.
+- Bütün metinler `src/i18n/tr.ts` ve `src/i18n/en.ts` dosyalarındadır. Ekranlar metinleri `t("anahtar")` ile alır ve `useI18n()` kullanır; böylece dil değişince açık ekran da güncellenir. İngilizce sözlükte eksik anahtar olursa TypeScript hata verir.
+- Sunucuya her istekte `Accept-Language` gönderilir; hata mesajları seçili dilde gelir.
+- Eğitim videolarının başlık ve açıklamaları admin'in girdiği gibi gösterilir. Sertifika PDF'i her zaman Türkçedir.
 
 ## Video oynatıcı
 

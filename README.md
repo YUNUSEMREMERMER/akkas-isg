@@ -36,4 +36,5 @@ Mobil uygulamayı telefonda çalıştırmak için [mobile/README.md](mobile/READ
 - [x] Mobil: firma yetkilisi ekranları (ana sayfa, çalışanlar, sertifikalar)
 - [x] Mobil: çalışan ekranları (eğitimler, video oynatıcı, sertifikalarım)
 - [x] Telefonda uçtan uca deneme, uygulama simgesi ve logo
+- [x] Türkçe / İngilizce dil desteği
 - [ ] Sunucuya kurulum, mağaza yayını

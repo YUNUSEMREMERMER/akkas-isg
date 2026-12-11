@@ -11,6 +11,7 @@ import { confirm } from "@/lib/confirm";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { colors, font } from "@/theme";
 import { managerBadge } from "@/components/badges";
+import { useI18n } from "@/i18n";
 
 function Row({ label, value }: { label: string; value: string }) {
   return (
@@ -23,6 +24,7 @@ function Row({ label, value }: { label: string; value: string }) {
 
 export default function ManagerDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   const [tempPassword, setTempPassword] = useState<string>();
   const [message, setMessage] = useState<{ kind: "success" | "error"; text: string }>();
@@ -34,13 +36,13 @@ export default function ManagerDetailScreen() {
     void queryClient.invalidateQueries({ queryKey: ["admin", "managers"] });
   };
   const onError = (err: unknown) =>
-    setMessage({ kind: "error", text: err instanceof ApiError ? err.message : "Beklenmeyen bir hata oluştu." });
+    setMessage({ kind: "error", text: err instanceof ApiError ? err.message : t("common.unexpectedError") });
 
   const reset = useMutation({
     mutationFn: () => adminApi.resetManagerPassword(id),
     onSuccess: (r) => {
       setTempPassword(r.temporaryPassword);
-      setMessage({ kind: "success", text: "Şifre sıfırlandı. Yetkilinin açık oturumları kapatıldı." });
+      setMessage({ kind: "success", text: t("admin.passwordReset") });
       refresh();
     },
     onError,
@@ -52,7 +54,7 @@ export default function ManagerDetailScreen() {
       setTempPassword(undefined);
       setMessage({
         kind: "success",
-        text: r.manager.status === "PASSIVE" ? "Yetkili pasife alındı." : "Yetkili yeniden aktifleştirildi.",
+        text: r.manager.status === "PASSIVE" ? t("admin.managerDeactivated") : t("admin.managerActivated"),
       });
       refresh();
     },
@@ -67,9 +69,9 @@ export default function ManagerDetailScreen() {
   async function onReset() {
     setMessage(undefined);
     const ok = await confirm({
-      title: "Şifre sıfırlansın mı?",
-      message: "Yeni bir geçici şifre oluşturulur ve yetkilinin açık oturumları kapanır.",
-      confirmText: "Sıfırla",
+      title: t("admin.resetConfirmTitle"),
+      message: t("admin.resetConfirmText"),
+      confirmText: t("common.reset"),
     });
     if (ok) reset.mutate();
   }
@@ -79,14 +81,14 @@ export default function ManagerDetailScreen() {
     const ok = await confirm(
       passive
         ? {
-            title: "Yetkili aktifleştirilsin mi?",
-            message: "Firmanın başka aktif yetkilisi varsa önce onu pasife almanız gerekir.",
-            confirmText: "Aktifleştir",
+            title: t("admin.activateConfirmTitle"),
+            message: t("admin.activateConfirmText"),
+            confirmText: t("common.activate"),
           }
         : {
-            title: "Yetkili pasife alınsın mı?",
-            message: "Yetkili uygulamaya giriş yapamaz. Firma ve çalışan verileri korunur; firmaya yeni yetkili oluşturabilirsiniz.",
-            confirmText: "Pasife Al",
+            title: t("admin.deactivateConfirmTitle"),
+            message: t("admin.deactivateConfirmText"),
+            confirmText: t("common.deactivate"),
             destructive: true,
           },
     );
@@ -102,21 +104,21 @@ export default function ManagerDetailScreen() {
           {m.firstName} {m.lastName}
         </Text>
         {managerBadge(m)}
-        <Row label="Kullanıcı adı" value={m.username} />
-        <Row label="Son giriş" value={formatDateTime(m.lastLoginAt)} />
-        <Row label="Oluşturulma" value={formatDate(m.createdAt)} />
-        {passive ? <Row label="Pasife alınma" value={formatDate(m.passivatedAt)} /> : null}
+        <Row label={t("common.username")} value={m.username} />
+        <Row label={t("common.lastLogin")} value={formatDateTime(m.lastLoginAt)} />
+        <Row label={t("common.createdAt")} value={formatDate(m.createdAt)} />
+        {passive ? <Row label={t("common.passivatedAt")} value={formatDate(m.passivatedAt)} /> : null}
       </Card>
       <Card>
-        <Text style={styles.section}>Firma</Text>
-        <Row label="Firma unvanı" value={m.company.name} />
-        <Row label="Firma kodu" value={m.company.code} />
+        <Text style={styles.section}>{t("common.company")}</Text>
+        <Row label={t("common.companyName")} value={m.company.name} />
+        <Row label={t("common.companyCode")} value={m.company.code} />
       </Card>
       {!passive ? (
-        <Button title="Şifreyi Sıfırla" variant="secondary" onPress={onReset} loading={reset.isPending} />
+        <Button title={t("common.resetPassword")} variant="secondary" onPress={onReset} loading={reset.isPending} />
       ) : null}
       <Button
-        title={passive ? "Aktifleştir" : "Pasife Al"}
+        title={passive ? t("common.activate") : t("common.deactivate")}
         variant={passive ? "primary" : "danger"}
         onPress={onToggleStatus}
         loading={status.isPending}

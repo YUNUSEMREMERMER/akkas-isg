@@ -6,6 +6,7 @@ import { Ionicons } from "@expo/vector-icons";
 import type { Progress } from "@/api/company";
 import { myApi } from "@/api/my";
 import { absoluteUrl } from "@/api/client";
+import { useI18n, type TKey } from "@/i18n";
 import { formatClock } from "@/lib/format";
 import { advanceFrontier, clampSeek, resumePosition } from "@/lib/playback";
 import { colors, font, radius, spacing } from "@/theme";
@@ -37,7 +38,9 @@ export function TrainingPlayer({ videoId, streamUrl, durationSeconds, initialPro
 
   const [currentTime, setCurrentTime] = useState(0);
   const [frontierView, setFrontierView] = useState(frontier.current);
-  const [notice, setNotice] = useState<string>();
+  const { t } = useI18n();
+  // Uyarının anahtarı saklanır; dil değişince metni de değişir
+  const [notice, setNotice] = useState<TKey>();
   const [barWidth, setBarWidth] = useState(0);
 
   const player = useVideoPlayer(absoluteUrl(streamUrl), (p) => {
@@ -86,7 +89,7 @@ export function TrainingPlayer({ videoId, streamUrl, durationSeconds, initialPro
       player.currentTime = r.seekTo;
       previousTime.current = r.seekTo;
       setCurrentTime(r.seekTo);
-      setNotice("Eğitim videolarında ileri sarma kapalıdır.");
+      setNotice("player.noSkip");
       return;
     }
     frontier.current = r.frontier;
@@ -110,7 +113,7 @@ export function TrainingPlayer({ videoId, streamUrl, durationSeconds, initialPro
         setFrontierView(p.maxVerifiedSeconds);
         player.currentTime = p.maxVerifiedSeconds;
         previousTime.current = p.maxVerifiedSeconds;
-        setNotice("İzleme kaydının bir kısmı sunucuya ulaşmadı. Lütfen kaldığınız noktadan izlemeye devam edin.");
+        setNotice("player.notSynced");
       }
     });
   });
@@ -148,14 +151,14 @@ export function TrainingPlayer({ videoId, streamUrl, durationSeconds, initialPro
     player.currentTime = time;
     previousTime.current = time;
     setCurrentTime(time);
-    setNotice(blocked ? "Henüz izlemediğiniz bölüme geçilemez." : undefined);
+    setNotice(blocked ? "player.notWatchedYet" : undefined);
   }
 
   const pct = (v: number) => `${Math.min(100, (v / durationSeconds) * 100)}%` as const;
 
   return (
     <View style={styles.wrap}>
-      <Pressable onPress={togglePlay} accessibilityRole="button" accessibilityLabel={isPlaying ? "Duraklat" : "Oynat"}>
+      <Pressable onPress={togglePlay} accessibilityRole="button" accessibilityLabel={isPlaying ? t("player.pause") : t("player.play")}>
         <VideoView
           player={player}
           style={styles.video}
@@ -173,13 +176,16 @@ export function TrainingPlayer({ videoId, streamUrl, durationSeconds, initialPro
         ) : null}
         {status === "loading" ? (
           <View style={styles.overlay} pointerEvents="none">
-            <Text style={styles.overlayText}>Yükleniyor…</Text>
+            <Text style={styles.overlayText}>{t("common.loading")}</Text>
           </View>
         ) : null}
       </Pressable>
 
       {status === "error" ? (
-        <Text style={styles.error}>Video yüklenemedi{error?.message ? `: ${error.message}` : ""}. Lütfen tekrar deneyin.</Text>
+        <Text style={styles.error}>
+          {t("player.loadFailed")}
+          {error?.message ? ` (${error.message})` : ""}
+        </Text>
       ) : null}
 
       <View style={styles.controls}>
@@ -192,7 +198,7 @@ export function TrainingPlayer({ videoId, streamUrl, durationSeconds, initialPro
             onSeekPress(ev.locationX ?? ev.offsetX);
           }}
           accessibilityRole="adjustable"
-          accessibilityLabel="İlerleme çubuğu"
+          accessibilityLabel={t("player.progressBar")}
           accessibilityValue={{ min: 0, max: Math.round(durationSeconds), now: Math.round(currentTime) }}
         >
           <View style={styles.track}>
@@ -205,15 +211,15 @@ export function TrainingPlayer({ videoId, streamUrl, durationSeconds, initialPro
             {formatClock(currentTime)} / {formatClock(durationSeconds)}
           </Text>
           <View style={styles.buttons}>
-            <Pressable onPress={rewind} hitSlop={10} accessibilityRole="button" accessibilityLabel="10 saniye geri">
+            <Pressable onPress={rewind} hitSlop={10} accessibilityRole="button" accessibilityLabel={t("player.back10")}>
               <Ionicons name="play-back" size={26} color={colors.primary} />
             </Pressable>
-            <Pressable onPress={togglePlay} hitSlop={10} accessibilityRole="button" accessibilityLabel={isPlaying ? "Duraklat" : "Oynat"}>
+            <Pressable onPress={togglePlay} hitSlop={10} accessibilityRole="button" accessibilityLabel={isPlaying ? t("player.pause") : t("player.play")}>
               <Ionicons name={isPlaying ? "pause-circle" : "play-circle"} size={44} color={colors.primary} />
             </Pressable>
           </View>
         </View>
-        {notice ? <Text style={styles.notice}>{notice}</Text> : null}
+        {notice ? <Text style={styles.notice}>{t(notice)}</Text> : null}
       </View>
     </View>
   );

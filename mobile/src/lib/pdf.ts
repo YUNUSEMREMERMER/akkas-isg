@@ -2,6 +2,7 @@ import { Linking, Platform } from "react-native";
 import { Directory, File, Paths } from "expo-file-system";
 import * as Sharing from "expo-sharing";
 import { absoluteUrl } from "@/api/client";
+import { t } from "@/i18n";
 
 /** Sertifika PDF'ini tarayıcıda/sistem görüntüleyicisinde açar. */
 export async function openPdf(pdfUrl: string) {
@@ -28,6 +29,6 @@ export async function sharePdf(pdfUrl: string, fileName: string) {
   await Sharing.shareAsync(file.uri, {
     mimeType: "application/pdf",
     UTI: "com.adobe.pdf",
-    dialogTitle: "Sertifikayı paylaş",
+    dialogTitle: t("certificate.shareDialog"),
   });
 }

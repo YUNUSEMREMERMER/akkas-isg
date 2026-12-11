@@ -1,15 +1,10 @@
 import { StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
 import { useAuth } from "@/auth/AuthProvider";
-import type { Role } from "@/api/types";
+import { LanguageSwitch } from "@/components/LanguageSwitch";
 import { Button, Card, Screen } from "@/components/ui";
+import { useI18n } from "@/i18n";
 import { colors, font } from "@/theme";
-
-const ROLE_LABEL: Record<Role, string> = {
-  ADMIN: "Admin",
-  COMPANY_MANAGER: "Firma Yetkilisi",
-  EMPLOYEE: "Firma Çalışanı",
-};
 
 function Row({ label, value }: { label: string; value: string }) {
   return (
@@ -20,9 +15,10 @@ function Row({ label, value }: { label: string; value: string }) {
   );
 }
 
-/** Üç rolün de profil sekmesi: kullanıcı ve firma bilgileri, şifre değiştirme, çıkış. */
+/** Üç rolün de profil sekmesi: kullanıcı ve firma bilgileri, dil, şifre değiştirme, çıkış. */
 export function ProfileScreen() {
   const { user, signOut } = useAuth();
+  const { t } = useI18n();
   if (!user) return null;
   return (
     <Screen>
@@ -30,18 +26,22 @@ export function ProfileScreen() {
         <Text style={styles.name}>
           {user.firstName} {user.lastName}
         </Text>
-        <Row label="Kullanıcı adı" value={user.username} />
-        <Row label="Rol" value={ROLE_LABEL[user.role]} />
+        <Row label={t("common.username")} value={user.username} />
+        <Row label={t("profile.role")} value={t(`roles.${user.role}`)} />
       </Card>
       {user.company ? (
         <Card>
-          <Text style={styles.section}>Firma Bilgileri</Text>
-          <Row label="Firma unvanı" value={user.company.name} />
-          <Row label="Firma kodu" value={user.company.code} />
+          <Text style={styles.section}>{t("profile.companyInfo")}</Text>
+          <Row label={t("common.companyName")} value={user.company.name} />
+          <Row label={t("common.companyCode")} value={user.company.code} />
         </Card>
       ) : null}
-      <Button title="Şifre Değiştir" variant="secondary" onPress={() => router.push("/change-password")} />
-      <Button title="Çıkış Yap" variant="danger" onPress={() => void signOut()} />
+      <Card>
+        <Text style={styles.section}>{t("language.label")}</Text>
+        <LanguageSwitch />
+      </Card>
+      <Button title={t("profile.changePassword")} variant="secondary" onPress={() => router.push("/change-password")} />
+      <Button title={t("profile.signOut")} variant="danger" onPress={() => void signOut()} />
     </Screen>
   );
 }

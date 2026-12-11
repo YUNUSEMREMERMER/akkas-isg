@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { env } from "../../config/env.js";
+import { requestLang, translate } from "../../lib/i18n.js";
 import { authenticate } from "../../middlewares/auth.js";
 import { validate, validated } from "../../middlewares/validate.js";
 import { changePasswordSchema, loginSchema, refreshSchema, registerSchema } from "./schemas.js";
@@ -22,7 +23,8 @@ const registerLimiter = createRegisterLimiter({
 
 /** POST /auth/register — çalışan kaydı; hesap yetkili onayına kadar "onay bekliyor" olur */
 authRouter.post("/register", registerLimiter, validate("body", registerSchema), async (req, res) => {
-  res.status(201).json(await auth.registerEmployee(validated(req, "body", registerSchema)));
+  const result = await auth.registerEmployee(validated(req, "body", registerSchema));
+  res.status(201).json({ ...result, message: translate(result.message, requestLang(req)) });
 });
 
 /** POST /auth/login — kullanıcı adı ve şifre ile giriş */

@@ -9,17 +9,19 @@ import { Badge, EmptyState, FilterChips, nextPageParam, PagedList, SearchBar } f
 import { Banner } from "@/components/ui";
 import { confirm } from "@/lib/confirm";
 import { formatDuration } from "@/lib/format";
+import { useI18n, type TKey } from "@/i18n";
 import { useDebounced } from "@/lib/useDebounced";
 import { colors, font, radius, spacing } from "@/theme";
 
 type StatusFilter = "ALL" | VideoStatus;
-const FILTERS: { value: StatusFilter; label: string }[] = [
-  { value: "ALL", label: "Tümü" },
-  { value: "ACTIVE", label: "Aktif" },
-  { value: "PASSIVE", label: "Pasif" },
+const FILTERS: { value: StatusFilter; label: TKey }[] = [
+  { value: "ALL", label: "common.all" },
+  { value: "ACTIVE", label: "common.active" },
+  { value: "PASSIVE", label: "common.passive" },
 ];
 
 export default function AdminVideosScreen() {
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<StatusFilter>("ALL");
@@ -34,7 +36,7 @@ export default function AdminVideosScreen() {
     getNextPageParam: nextPageParam,
   });
 
-  const onError = (err: unknown) => setError(err instanceof ApiError ? err.message : "Beklenmeyen bir hata oluştu.");
+  const onError = (err: unknown) => setError(err instanceof ApiError ? err.message : t("common.unexpectedError"));
   const invalidate = () => queryClient.invalidateQueries({ queryKey: ["admin", "videos"] });
 
   const setVideoStatus = useMutation({
@@ -52,9 +54,9 @@ export default function AdminVideosScreen() {
   async function onDelete(video: AdminVideo) {
     setError(undefined);
     const ok = await confirm({
-      title: "Video silinsin mi?",
-      message: `"${video.title}" tüm kullanıcılardan kaldırılır ve geri alınamaz. İzleme kayıtları ve verilmiş sertifikalar korunur.`,
-      confirmText: "Sil",
+      title: t("admin.deleteVideoTitle"),
+      message: t("admin.deleteVideoText", { title: video.title }),
+      confirmText: t("common.delete"),
       destructive: true,
     });
     if (ok) remove.mutate(video.id);
@@ -68,8 +70,8 @@ export default function AdminVideosScreen() {
       header={
         <View style={{ gap: spacing.md }}>
           {error ? <Banner>{error}</Banner> : null}
-          <SearchBar value={search} onChangeText={setSearch} placeholder="Video adı ara" />
-          <FilterChips<StatusFilter> options={FILTERS} value={status} onChange={setStatus} />
+          <SearchBar value={search} onChangeText={setSearch} placeholder={t("admin.videoSearch")} />
+          <FilterChips<StatusFilter> options={FILTERS.map((f) => ({ value: f.value, label: t(f.label) }))} value={status} onChange={setStatus} />
         </View>
       }
       renderItem={({ item }) => (
@@ -85,9 +87,9 @@ export default function AdminVideosScreen() {
       )}
       empty={
         q || status !== "ALL" ? (
-          <EmptyState icon="search-outline" title="Sonuç bulunamadı" />
+          <EmptyState icon="search-outline" title={t("common.noResults")} />
         ) : (
-          <EmptyState icon="videocam-outline" title="Henüz video eklenmemiş" />
+          <EmptyState icon="videocam-outline" title={t("admin.noVideos")} />
         )
       }
     />
@@ -105,13 +107,14 @@ function VideoRow({
   onToggle(next: VideoStatus): void;
   onDelete(): void;
 }) {
+  const { t } = useI18n();
   const active = video.status === "ACTIVE";
   return (
     <Pressable
       onPress={() => router.push({ pathname: "/admin/videos/[id]", params: { id: video.id } })}
       style={({ pressed }) => [styles.card, (busy || pressed) && { opacity: 0.6 }]}
       accessibilityRole="button"
-      accessibilityLabel={`${video.title} detayı`}
+      accessibilityLabel={t("admin.videoDetails", { title: video.title })}
     >
       {video.coverUrl ? (
         <Image source={{ uri: absoluteUrl(video.coverUrl) }} style={styles.cover} accessibilityIgnoresInvertColors />
@@ -125,7 +128,7 @@ function VideoRow({
           {video.title}
         </Text>
         <Text style={styles.meta}>{formatDuration(video.durationSeconds)}</Text>
-        <Badge label={active ? "Aktif" : "Pasif"} kind={active ? "success" : "muted"} />
+        <Badge label={active ? t("common.active") : t("common.passive")} kind={active ? "success" : "muted"} />
       </View>
       <View style={styles.actions}>
         <Switch
@@ -133,9 +136,9 @@ function VideoRow({
           disabled={busy}
           onValueChange={(v) => onToggle(v ? "ACTIVE" : "PASSIVE")}
           trackColor={{ true: colors.success, false: colors.border }}
-          accessibilityLabel={active ? `${video.title} videosunu pasife al` : `${video.title} videosunu aktif yap`}
+          accessibilityLabel={t(active ? "admin.videoDeactivateA11y" : "admin.videoActivateA11y", { title: video.title })}
         />
-        <Pressable onPress={onDelete} disabled={busy} hitSlop={10} accessibilityRole="button" accessibilityLabel={`${video.title} videosunu sil`}>
+        <Pressable onPress={onDelete} disabled={busy} hitSlop={10} accessibilityRole="button" accessibilityLabel={t("admin.videoDeleteA11y", { title: video.title })}>
           <Ionicons name="trash-outline" size={22} color={colors.danger} />
         </Pressable>
       </View>

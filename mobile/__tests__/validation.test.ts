@@ -1,4 +1,7 @@
+import { setLang } from "@/i18n";
 import { collectErrors, passwordProblem, required } from "@/lib/validation";
+
+beforeEach(() => setLang("tr"));
 
 describe("form doğrulama", () => {
   it("şifre kuralı backend ile aynıdır", () => {
@@ -10,5 +13,11 @@ describe("form doğrulama", () => {
 
   it("boş alanları ve hataları toplar", () => {
     expect(collectErrors({ a: required(" ", "Ad"), b: required("x", "Soyad") })).toEqual({ a: "Ad zorunlu." });
+  });
+
+  it("İngilizcede mesajlar İngilizce döner", async () => {
+    await setLang("en");
+    expect(passwordProblem("kisa1")).toBe("Password must be at least 8 characters.");
+    expect(required("", "Username")).toBe("Username is required.");
   });
 });

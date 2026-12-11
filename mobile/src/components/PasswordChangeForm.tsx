@@ -3,7 +3,8 @@ import { authApi } from "@/api/auth";
 import { ApiError } from "@/api/client";
 import { useAuth } from "@/auth/AuthProvider";
 import { Banner, Button, TextField } from "@/components/ui";
-import { collectErrors, PASSWORD_HINT, passwordProblem, required } from "@/lib/validation";
+import { useI18n } from "@/i18n";
+import { collectErrors, passwordHint, passwordProblem, required } from "@/lib/validation";
 
 /**
  * Şifre değiştirme formu. İlk girişteki zorunlu şifre belirleme ve profildeki
@@ -11,6 +12,7 @@ import { collectErrors, PASSWORD_HINT, passwordProblem, required } from "@/lib/v
  */
 export function PasswordChangeForm({ currentLabel, onDone }: { currentLabel: string; onDone?(): void }) {
   const { applyAuthResult } = useAuth();
+  const { t } = useI18n();
   const [form, setForm] = useState({ currentPassword: "", newPassword: "", confirm: "" });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string>();
@@ -22,8 +24,8 @@ export function PasswordChangeForm({ currentLabel, onDone }: { currentLabel: str
       currentPassword: required(form.currentPassword, currentLabel),
       newPassword:
         passwordProblem(form.newPassword) ??
-        (form.newPassword === form.currentPassword ? "Yeni şifre mevcut şifreden farklı olmalı." : undefined),
-      confirm: form.newPassword !== form.confirm ? "Şifreler aynı değil." : undefined,
+        (form.newPassword === form.currentPassword ? t("validation.newPasswordSame") : undefined),
+      confirm: form.newPassword !== form.confirm ? t("validation.passwordsDiffer") : undefined,
     });
     setErrors(found);
     setFormError(undefined);
@@ -39,7 +41,7 @@ export function PasswordChangeForm({ currentLabel, onDone }: { currentLabel: str
         setErrors(err.fieldErrors);
         setFormError(err.message);
       } else {
-        setFormError("Beklenmeyen bir hata oluştu.");
+        setFormError(t("common.unexpectedError"));
       }
     } finally {
       setLoading(false);
@@ -59,17 +61,17 @@ export function PasswordChangeForm({ currentLabel, onDone }: { currentLabel: str
         textContentType="password"
       />
       <TextField
-        label="Yeni şifre"
+        label={t("auth.newPassword")}
         value={form.newPassword}
         onChangeText={set("newPassword")}
         error={errors.newPassword}
-        hint={PASSWORD_HINT}
+        hint={passwordHint()}
         password
         autoCapitalize="none"
         textContentType="newPassword"
       />
       <TextField
-        label="Yeni şifre (tekrar)"
+        label={t("auth.newPasswordRepeat")}
         value={form.confirm}
         onChangeText={set("confirm")}
         error={errors.confirm}
@@ -77,7 +79,7 @@ export function PasswordChangeForm({ currentLabel, onDone }: { currentLabel: str
         autoCapitalize="none"
         textContentType="newPassword"
       />
-      <Button title="Şifreyi Kaydet" onPress={submit} loading={loading} />
+      <Button title={t("auth.savePassword")} onPress={submit} loading={loading} />
     </>
   );
 }

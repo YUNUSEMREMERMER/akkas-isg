@@ -15,6 +15,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
+import { useI18n } from "@/i18n";
 import { colors, font, radius, spacing } from "@/theme";
 
 /** Kaydırılabilir, klavyeyle yukarı kayan ekran kabı. */
@@ -92,6 +93,7 @@ export const TextField = forwardRef<TextInputInstance, FieldProps>(function Text
   { label, error, hint, password, style, ...props },
   ref,
 ) {
+  const { t } = useI18n();
   const [hidden, setHidden] = useState(true);
   return (
     <View style={styles.field}>
@@ -111,7 +113,7 @@ export const TextField = forwardRef<TextInputInstance, FieldProps>(function Text
             onPress={() => setHidden((h) => !h)}
             hitSlop={12}
             accessibilityRole="button"
-            accessibilityLabel={hidden ? "Şifreyi göster" : "Şifreyi gizle"}
+            accessibilityLabel={hidden ? t("common.showPassword") : t("common.hidePassword")}
           >
             <Ionicons name={hidden ? "eye-outline" : "eye-off-outline"} size={20} color={colors.textMuted} />
           </Pressable>

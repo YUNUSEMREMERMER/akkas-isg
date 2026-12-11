@@ -1,22 +1,11 @@
-import { Platform } from "react-native";
-import * as SecureStore from "expo-secure-store";
+import { storage } from "@/lib/storage";
 
 /**
  * Oturum anahtarları cihazın güvenli deposunda (iOS Keychain / Android Keystore) saklanır.
  * Bellekte de bir kopyası tutulur; her istekte depoya gidilmez.
- * Web'de (yalnızca geliştirme sırasında tarayıcıda denemek için) localStorage kullanılır.
  */
 const ACCESS_KEY = "akkas.accessToken";
 const REFRESH_KEY = "akkas.refreshToken";
-
-const storage =
-  Platform.OS === "web"
-    ? {
-        getItemAsync: async (k: string) => globalThis.localStorage?.getItem(k) ?? null,
-        setItemAsync: async (k: string, v: string) => globalThis.localStorage?.setItem(k, v),
-        deleteItemAsync: async (k: string) => globalThis.localStorage?.removeItem(k),
-      }
-    : SecureStore;
 
 export interface Tokens {
   accessToken: string;

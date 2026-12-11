@@ -6,17 +6,19 @@ import { adminApi } from "@/api/admin";
 import { managerBadge } from "@/components/badges";
 import { EmptyState, FilterChips, ListRow, nextPageParam, PagedList, SearchBar } from "@/components/list";
 import { Button } from "@/components/ui";
+import { useI18n, type TKey } from "@/i18n";
 import { useDebounced } from "@/lib/useDebounced";
 import { spacing } from "@/theme";
 
 type StatusFilter = "ALL" | "ACTIVE" | "PASSIVE";
-const FILTERS: { value: StatusFilter; label: string }[] = [
-  { value: "ALL", label: "Tümü" },
-  { value: "ACTIVE", label: "Aktif" },
-  { value: "PASSIVE", label: "Pasif" },
+const FILTERS: { value: StatusFilter; label: TKey }[] = [
+  { value: "ALL", label: "common.all" },
+  { value: "ACTIVE", label: "common.active" },
+  { value: "PASSIVE", label: "common.passive" },
 ];
 
 export default function ManagersScreen() {
+  const { t } = useI18n();
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<StatusFilter>("ALL");
   const q = useDebounced(search.trim());
@@ -34,8 +36,8 @@ export default function ManagersScreen() {
       query={query}
       header={
         <View style={{ gap: spacing.md }}>
-          <SearchBar value={search} onChangeText={setSearch} placeholder="Ad, kullanıcı adı, firma kodu veya unvan" />
-          <FilterChips<StatusFilter> options={FILTERS} value={status} onChange={setStatus} />
+          <SearchBar value={search} onChangeText={setSearch} placeholder={t("admin.managerSearch")} />
+          <FilterChips<StatusFilter> options={FILTERS.map((f) => ({ value: f.value, label: t(f.label) }))} value={status} onChange={setStatus} />
         </View>
       }
       renderItem={({ item }) => (
@@ -48,15 +50,15 @@ export default function ManagersScreen() {
       )}
       empty={
         q || status !== "ALL" ? (
-          <EmptyState icon="search-outline" title="Sonuç bulunamadı" />
+          <EmptyState icon="search-outline" title={t("common.noResults")} />
         ) : (
           <View style={{ gap: spacing.lg }}>
             <EmptyState
               icon="business-outline"
-              title="Henüz firma yetkilisi yok"
-              message="Uygulamayı kullanacak her firma için bir yetkili hesabı oluşturun."
+              title={t("admin.noManagers")}
+              message={t("admin.noManagersText")}
             />
-            <Button title="Yetkili Oluştur" onPress={() => router.push("/admin/managers/new")} />
+            <Button title={t("admin.createManagerShort")} onPress={() => router.push("/admin/managers/new")} />
           </View>
         )
       }

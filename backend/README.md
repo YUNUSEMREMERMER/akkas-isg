@@ -97,6 +97,8 @@ Tüm uç noktalar `/api/v1` altındadır. Hata biçimi her yerde aynıdır:
 { "error": { "code": "INVALID_CREDENTIALS", "message": "Kullanıcı adı veya şifre hatalı.", "details": [] } }
 ```
 
+**Dil:** Mesajlar varsayılan olarak Türkçedir. İstek `Accept-Language: en` başlığıyla gelirse hata mesajları, alan hataları ve kayıt mesajı İngilizce döner (`src/lib/i18n.ts`). Yeni bir kullanıcı mesajı eklenince İngilizcesi de oraya eklenmelidir; `tests/i18n.test.ts` eksik çeviriyi yakalar. Sertifika PDF'i her zaman Türkçedir.
+
 ### Kimlik doğrulama
 
 | Yöntem | Yol | Açıklama |

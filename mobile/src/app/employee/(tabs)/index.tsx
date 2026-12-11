@@ -9,9 +9,11 @@ import { progressBadge } from "@/components/employeeBadge";
 import { EmptyState, ErrorState, Loading } from "@/components/list";
 import { ProgressBar } from "@/components/ProgressBar";
 import { formatDuration } from "@/lib/format";
+import { useI18n } from "@/i18n";
 import { colors, font, radius, spacing } from "@/theme";
 
 export default function TrainingsScreen() {
+  const { t } = useI18n();
   const query = useQuery({ queryKey: ["my", "videos"], queryFn: myApi.videos });
 
   if (query.isPending) return <Loading />;
@@ -30,22 +32,21 @@ export default function TrainingsScreen() {
       ListHeaderComponent={
         videos.length ? (
           <View style={styles.summary}>
-            <Text style={styles.summaryText}>
-              {done}/{videos.length} eğitim tamamlandı
-            </Text>
+            <Text style={styles.summaryText}>{t("employee.trainingsCompleted", { done, total: videos.length })}</Text>
             <ProgressBar percent={(done / videos.length) * 100} color={colors.success} />
           </View>
         ) : undefined
       }
       renderItem={({ item }) => <TrainingCard video={item} />}
-      ListEmptyComponent={<EmptyState icon="videocam-outline" title="Henüz yayında eğitim yok" />}
+      ListEmptyComponent={<EmptyState icon="videocam-outline" title={t("employee.noTrainings")} />}
     />
   );
 }
 
 function TrainingCard({ video: v }: { video: MyVideo }) {
+  const { t } = useI18n();
   const p = v.progress;
-  const action = p.status === "NOT_STARTED" ? "İzlemeye başla" : p.status === "IN_PROGRESS" ? "Kaldığın yerden devam et" : "Tekrar izle";
+  const action = t(p.status === "NOT_STARTED" ? "employee.start" : p.status === "IN_PROGRESS" ? "employee.resume" : "employee.rewatch");
   return (
     <Pressable
       onPress={() => router.push({ pathname: "/employee/videos/[id]", params: { id: v.id } })}
@@ -73,7 +74,7 @@ function TrainingCard({ video: v }: { video: MyVideo }) {
         ) : null}
         <View style={styles.statusRow}>
           {progressBadge(p.status)}
-          {p.status === "IN_PROGRESS" ? <Text style={styles.percent}>%{p.percent}</Text> : null}
+          {p.status === "IN_PROGRESS" ? <Text style={styles.percent}>{t("common.percent", { value: p.percent })}</Text> : null}
         </View>
         {p.status === "IN_PROGRESS" ? <ProgressBar percent={p.percent} /> : null}
         <CertificateStatus progress={p} certificate={v.certificate} />

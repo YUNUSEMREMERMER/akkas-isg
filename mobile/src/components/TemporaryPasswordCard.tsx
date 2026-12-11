@@ -2,6 +2,7 @@ import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import * as Clipboard from "expo-clipboard";
 import { Button, Card } from "@/components/ui";
+import { useI18n } from "@/i18n";
 import { colors, font, radius, spacing } from "@/theme";
 
 /**
@@ -9,30 +10,29 @@ import { colors, font, radius, spacing } from "@/theme";
  * Yönetici bu bilgiyi kullanıcıya iletir; kullanıcı ilk girişte kendi şifresini belirler.
  */
 export function TemporaryPasswordCard({ username, password }: { username: string; password: string }) {
+  const { t } = useI18n();
   const [copied, setCopied] = useState(false);
   async function copy() {
-    await Clipboard.setStringAsync(`Kullanıcı adı: ${username}\nGeçici şifre: ${password}`);
+    await Clipboard.setStringAsync(t("tempPassword.clipboard", { username, password }));
     setCopied(true);
   }
   return (
     <Card style={{ borderColor: colors.accent, borderWidth: 1 }}>
-      <Text style={styles.title}>Giriş bilgileri</Text>
+      <Text style={styles.title}>{t("tempPassword.title")}</Text>
       <View style={styles.row}>
-        <Text style={styles.label}>Kullanıcı adı</Text>
+        <Text style={styles.label}>{t("common.username")}</Text>
         <Text style={styles.value} selectable>
           {username}
         </Text>
       </View>
       <View style={styles.row}>
-        <Text style={styles.label}>Geçici şifre</Text>
+        <Text style={styles.label}>{t("common.temporaryPassword")}</Text>
         <Text style={[styles.value, styles.password]} selectable>
           {password}
         </Text>
       </View>
-      <Text style={styles.note}>
-        Bu şifre yalnızca şimdi gösteriliyor. Kullanıcıya iletin; ilk girişte kendi şifresini belirleyecek.
-      </Text>
-      <Button title={copied ? "Kopyalandı" : "Bilgileri Kopyala"} variant="secondary" onPress={copy} />
+      <Text style={styles.note}>{t("tempPassword.note")}</Text>
+      <Button title={copied ? t("tempPassword.copied") : t("tempPassword.copy")} variant="secondary" onPress={copy} />
     </Card>
   );
 }

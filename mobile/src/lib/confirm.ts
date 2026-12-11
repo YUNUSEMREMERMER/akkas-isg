@@ -1,4 +1,5 @@
 import { Alert, Platform } from "react-native";
+import { t } from "@/i18n";
 
 interface ConfirmOptions {
   title: string;
@@ -20,7 +21,7 @@ export function confirm({ title, message, confirmText, destructive }: ConfirmOpt
       title,
       message,
       [
-        { text: "Vazgeç", style: "cancel", onPress: () => resolve(false) },
+        { text: t("common.cancel"), style: "cancel", onPress: () => resolve(false) },
         { text: confirmText, style: destructive ? "destructive" : "default", onPress: () => resolve(true) },
       ],
       { cancelable: true, onDismiss: () => resolve(false) },

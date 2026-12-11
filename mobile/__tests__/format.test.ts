@@ -1,5 +1,8 @@
 import { formatClock, formatDate, formatDuration } from "@/lib/format";
 import { nextPageParam } from "@/components/list";
+import { setLang } from "@/i18n";
+
+beforeEach(() => setLang("tr"));
 
 describe("biçimlendirme", () => {
   it("süreyi okunur yazar", () => {
@@ -14,6 +17,13 @@ describe("biçimlendirme", () => {
   it("tarihi Türkiye saatine göre gösterir", () => {
     expect(formatDate("2026-12-08T22:30:00Z")).toBe("09.12.2026");
     expect(formatDate(null)).toBe("—");
+  });
+
+  it("İngilizcede süre ve tarih İngilizce biçimdedir", async () => {
+    await setLang("en");
+    expect(formatDuration(754)).toBe("12 min 34 s");
+    expect(formatDuration(3900)).toBe("1 h 5 min");
+    expect(formatDate("2026-12-08T22:30:00Z")).toBe("09/12/2026");
   });
 
   it("sonraki sayfayı hesaplar", () => {

@@ -1,23 +1,25 @@
 import { StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import type { CertificateRef, Progress } from "@/api/company";
+import { useI18n } from "@/i18n";
 import { colors, font, spacing } from "@/theme";
 
 /** Tamamlanan eğitimde sertifika durumu: hazır mı, yöneticiden mi bekleniyor. */
 export function CertificateStatus({ progress, certificate }: { progress: Progress; certificate: CertificateRef | null }) {
+  const { t } = useI18n();
   if (progress.status !== "COMPLETED") return null;
   if (certificate) {
     return (
       <View style={styles.row}>
         <Ionicons name="ribbon" size={16} color={colors.success} />
-        <Text style={[styles.text, { color: colors.success }]}>Sertifikanız hazır</Text>
+        <Text style={[styles.text, { color: colors.success }]}>{t("employee.certificateReady")}</Text>
       </View>
     );
   }
   return (
     <View style={styles.row}>
       <Ionicons name="time-outline" size={16} color={colors.warning} />
-      <Text style={[styles.text, { color: colors.warning }]}>Yöneticinizin sertifika oluşturması bekleniyor</Text>
+      <Text style={[styles.text, { color: colors.warning }]}>{t("employee.certificateAwaiting")}</Text>
     </View>
   );
 }

@@ -11,10 +11,12 @@ import { ProgressBar } from "@/components/ProgressBar";
 import { TrainingPlayer } from "@/components/TrainingPlayer";
 import { Banner, Button } from "@/components/ui";
 import { formatDate, formatDuration } from "@/lib/format";
+import { useI18n } from "@/i18n";
 import { colors, font, spacing } from "@/theme";
 
 export default function TrainingScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   // İzleme bağlantısı süreli olduğu için ekran her açıldığında yenisi alınır
   const query = useQuery({ queryKey: ["my", "video", id], queryFn: () => myApi.video(id), staleTime: 0, gcTime: 0 });
@@ -54,25 +56,23 @@ export default function TrainingScreen() {
       />
       <ScrollView contentContainerStyle={styles.content}>
         {justCompleted ? (
-          <Banner kind="success">
-            Tebrikler, eğitimi tamamladınız! Yöneticiniz sertifikanızı oluşturduğunda Sertifikalarım ekranında görebilirsiniz.
-          </Banner>
+          <Banner kind="success">{t("employee.congrats")}</Banner>
         ) : null}
         <Text style={styles.title}>{v.title}</Text>
-        <Text style={styles.meta}>Süre: {formatDuration(v.durationSeconds)}</Text>
+        <Text style={styles.meta}>{t("admin.durationValue", { duration: formatDuration(v.durationSeconds) })}</Text>
         {v.description ? <Text style={styles.description}>{v.description}</Text> : null}
 
         <View style={styles.progress}>
           <View style={styles.progressHead}>
             {progressBadge(p.status)}
-            <Text style={styles.meta}>%{p.percent}</Text>
+            <Text style={styles.meta}>{t("common.percent", { value: p.percent })}</Text>
           </View>
           <ProgressBar percent={p.percent} color={p.status === "COMPLETED" ? colors.success : colors.primary} />
-          {p.completedAt ? <Text style={styles.meta}>Tamamlanma: {formatDate(p.completedAt)}</Text> : null}
+          {p.completedAt ? <Text style={styles.meta}>{t("manager.completedOnValue", { date: formatDate(p.completedAt) })}</Text> : null}
           <CertificateStatus progress={p} certificate={v.certificate} />
           {v.certificate ? (
             <Button
-              title="Sertifikamı Gör"
+              title={t("employee.viewMyCertificate")}
               variant="secondary"
               onPress={() => router.push({ pathname: "/employee/certificates/[id]", params: { id: v.certificate!.id } })}
             />
@@ -80,10 +80,7 @@ export default function TrainingScreen() {
         </View>
 
         {p.status !== "COMPLETED" ? (
-          <Text style={styles.help}>
-            Eğitimin tamamlanmış sayılması için videonun en az %95'ini izlemelisiniz. İleri sarma kapalıdır; geri sarabilir,
-            uygulamayı kapatıp daha sonra kaldığınız yerden devam edebilirsiniz.
-          </Text>
+          <Text style={styles.help}>{t("employee.watchHelp")}</Text>
         ) : null}
       </ScrollView>
     </View>
