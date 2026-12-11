@@ -40,10 +40,10 @@
         {
           "image": "./assets/splash-icon.png",
           "imageWidth": 200,
-          "backgroundColor": "#FFFFFF",
+          "backgroundColor": "#0B2E1B",
           "dark": {
             "image": "./assets/splash-icon.png",
-            "backgroundColor": "#0F1411"
+            "backgroundColor": "#0B2E1B"
           }
         }
       ]

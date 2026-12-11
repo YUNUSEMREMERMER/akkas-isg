@@ -81,6 +81,12 @@ __tests__/                Birim testleri
 - Degradeler `expo-linear-gradient`, ilerleme halkası ve yumuşak ışık `react-native-svg` ile çizilir. Kapak görseli olmayan videolarda videoya özgü sabit bir degrade gösterilir (`VideoCover`).
 - Gölgeler `shadow(colors, seviye)` ile verilir; koyu temada gölge görünmediği için kartlar ince bir kenarla ayrılır.
 
+## Açılış ekranı
+
+- Sistem açılış ekranı: koyu yeşil zemin (#0B2E1B), ortada A (`app.json` > `expo-splash-screen`). Android 12 ve üstünde sistem açılış ekranına yalnızca ortada simge konabildiği için yazı burada yoktur.
+- Ardından uygulamanın kendi açılış ekranı (`src/components/BrandSplash.tsx`) aynı zeminde başlar: A tam logoya dönüşür, altta telif yazısı görünür; oturum bilgisi yüklenince yumuşakça kaybolur (en az 1,2 sn görünür). Zemin rengi değişirse iki yerde birlikte değiştirilmelidir.
+- Expo Go kendi açılış ekranını gösterir; sistem açılış ekranı yalnızca uygulamanın kendi derlemesinde görünür. Uygulamanın kendi açılış ekranı Expo Go'da da görünür.
+
 ## Koyu tema
 
 - Uygulama telefonun açık/koyu ayarını izler. Profil > Görünüm bölümünden **Sistem / Açık / Koyu** seçilebilir; seçim cihazda saklanır.

@@ -18,6 +18,7 @@ export const tr = {
   },
 
   common: {
+    copyright: "© 2026 Akkaş Teknoloji A.Ş. | Tüm Hakları Saklıdır",
     unexpectedError: "Beklenmeyen bir hata oluştu.",
     networkError: "Sunucuya ulaşılamadı. İnternet bağlantınızı kontrol edin.",
     sessionExpired: "Oturumunuzun süresi doldu. Lütfen tekrar giriş yapın.",

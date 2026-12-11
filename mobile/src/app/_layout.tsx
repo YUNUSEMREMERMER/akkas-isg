@@ -1,10 +1,11 @@
-import { useEffect, useMemo, type ReactNode } from "react";
+import { useMemo, type ReactNode } from "react";
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AuthProvider, useAuth } from "@/auth/AuthProvider";
 import { ApiError } from "@/api/client";
+import { BrandSplash } from "@/components/BrandSplash";
 import { PreferencesGate } from "@/components/PreferencesGate";
 import { useStackScreenOptions } from "@/components/stackOptions";
 import { useI18n } from "@/i18n";
@@ -29,8 +30,9 @@ export default function RootLayout() {
         <QueryClientProvider client={queryClient}>
           <AuthProvider>
             <ThemedStatusBar />
-            <SplashController />
             <RootNavigator />
+            {/* Açılış ekranı en üstte çizilir */}
+            <SplashController />
           </AuthProvider>
         </QueryClientProvider>
       </NavigationTheme>
@@ -65,12 +67,10 @@ function NavigationTheme({ children }: { children: ReactNode }) {
   return <ThemeProvider value={theme}>{children}</ThemeProvider>;
 }
 
+/** Oturum durumu belli olunca uygulamanın kendi açılış ekranı kaybolur. */
 function SplashController() {
   const { status } = useAuth();
-  useEffect(() => {
-    if (status !== "loading") void SplashScreen.hideAsync();
-  }, [status]);
-  return null;
+  return <BrandSplash ready={status !== "loading"} />;
 }
 
 /**

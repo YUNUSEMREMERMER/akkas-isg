@@ -16,6 +16,7 @@ export const en: Messages = {
   },
 
   common: {
+    copyright: "© 2026 Akkaş Teknoloji A.Ş. | All Rights Reserved",
     unexpectedError: "An unexpected error occurred.",
     networkError: "Could not reach the server. Please check your internet connection.",
     sessionExpired: "Your session has expired. Please sign in again.",
