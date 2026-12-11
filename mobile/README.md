@@ -83,6 +83,7 @@ __tests__/                Birim testleri
 
 ## Açılış ekranı
 
+- Uygulama simgesi de aynı koyu yeşil degrade zeminde A'dır (`assets/icon.png`, Android: `android-icon-background.png` + `android-icon-foreground.png`).
 - Sistem açılış ekranı: koyu yeşil zemin (#0B2E1B), ortada A (`app.json` > `expo-splash-screen`). Android 12 ve üstünde sistem açılış ekranına yalnızca ortada simge konabildiği için yazı burada yoktur.
 - Ardından uygulamanın kendi açılış ekranı (`src/components/BrandSplash.tsx`) aynı zeminde başlar: A tam logoya dönüşür, altta telif yazısı görünür; oturum bilgisi yüklenince yumuşakça kaybolur (en az 1,2 sn görünür). Zemin rengi değişirse iki yerde birlikte değiştirilmelidir.
 - Expo Go kendi açılış ekranını gösterir; sistem açılış ekranı yalnızca uygulamanın kendi derlemesinde görünür. Uygulamanın kendi açılış ekranı Expo Go'da da görünür.
