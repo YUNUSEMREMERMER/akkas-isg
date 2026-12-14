@@ -170,7 +170,9 @@ export function PagedList<T extends { id: string }>({
       ListHeaderComponentStyle={{ gap: spacing.md, marginBottom: spacing.lg }}
       contentContainerStyle={[
         styles.listContent,
-        tab && { paddingTop: insets.top + spacing.lg, paddingBottom: TAB_BAR_SPACE + insets.bottom },
+        tab
+          ? { paddingTop: insets.top + spacing.lg, paddingBottom: TAB_BAR_SPACE + insets.bottom }
+          : { paddingBottom: insets.bottom + spacing.lg },
       ]}
       showsVerticalScrollIndicator={false}
       ItemSeparatorComponent={() => <View style={{ height: spacing.md }} />}

@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View, type TextInputInstance } from "react-native";
+import { Image, KeyboardAvoidingView, Pressable, ScrollView, Text, View, type TextInputInstance } from "react-native";
 import { router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { LinearGradient } from "expo-linear-gradient";
@@ -67,7 +67,7 @@ export default function LoginScreen() {
       >
         <Glow size={340} color={colors.mint} opacity={0.4} style={{ right: -110, top: -90 }} />
       </LinearGradient>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <ScrollView
           contentContainerStyle={{ flexGrow: 1 }}
           keyboardShouldPersistTaps="handled"

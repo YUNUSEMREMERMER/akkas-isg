@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { companyApi, type EmployeeVideoProgress } from "@/api/company";
@@ -19,6 +20,7 @@ type Message = { kind: "success" | "error"; text: string };
 export default function EmployeeDetailScreen() {
   const { colors } = useTheme();
   const styles = useStyles();
+  const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t } = useI18n();
   const queryClient = useQueryClient();
@@ -84,7 +86,7 @@ export default function EmployeeDetailScreen() {
 
   return (
     <ScrollView
-      contentContainerStyle={styles.content}
+      contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.xxl }]}
       refreshControl={<RefreshControl refreshing={query.isRefetching} onRefresh={() => void query.refetch()} tintColor={colors.tint} />}
     >
       <Stack.Screen options={{ title: fullName }} />

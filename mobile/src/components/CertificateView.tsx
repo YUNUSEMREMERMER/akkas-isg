@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 import { Image } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 import type { Certificate } from "@/api/company";
 import { Glow } from "@/components/Glow";
@@ -24,6 +25,7 @@ function Detail({ label, value }: { label: string; value: string }) {
 export function CertificateView({ certificate: c }: { certificate: Certificate }) {
   const { colors } = useTheme();
   const styles = useStyles();
+  const insets = useSafeAreaInsets();
   const { t } = useI18n();
   const [busy, setBusy] = useState<"open" | "share">();
   const [error, setError] = useState<string>();
@@ -43,7 +45,7 @@ export function CertificateView({ certificate: c }: { certificate: Certificate }
   }
 
   return (
-    <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+    <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.xxl }]} showsVerticalScrollIndicator={false}>
       <View style={styles.card}>
         <LinearGradient
           colors={[colors.heroFrom, colors.heroMid, colors.heroTo]}
