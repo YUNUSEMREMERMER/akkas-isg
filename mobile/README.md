@@ -105,6 +105,27 @@ npm run build:android    # emülatör açıkken derleyip kurar
 
 **Kontrol listesi:** ana ekrandaki simge ve adı, açılış ekranı (koyu yeşil, ortada A), ardından logo ve telif yazılı ekran, giriş ekranına geçiş; Android'de uzun basınca simge şekli ve Ayarlar > Duvar kâğıdı ve stil'de tema simgesi.
 
+## Test APK'sı (gerçek Android telefonlar)
+
+Ekibe dağıtmak ve gerçek telefonlarda denemek için. Uygulama aynı Wi-Fi'deki Mac'te çalışan backend'e bağlanır.
+
+1. Mac'in yerel IP'sini öğren: `ipconfig getifaddr en0` (örnek: `192.168.1.25`).
+2. `mobile/.env.local` → `EXPO_PUBLIC_API_URL=http://192.168.1.25:3000`
+   (adres derleme anında APK'nın içine yazılır; IP değişirse APK yeniden derlenmelidir).
+3. Backend `.env` → `PUBLIC_BASE_URL=http://192.168.1.25:3000` (video ve sertifika bağlantıları için), sonra backend'i başlat.
+4. `cd mobile && npm install && npm run apk:test`
+5. Çıktı: `android/app/build/outputs/apk/release/app-release.apk`
+6. Telefona kur: USB ile `adb install -r android/app/build/outputs/apk/release/app-release.apk`,
+   ya da dosyayı (Drive, WhatsApp vb.) gönderip telefonda açarak ("Bilinmeyen kaynaklar" izni istenir).
+
+Notlar:
+- `ALLOW_HTTP=1` yalnızca bu komutta verilir ve şifresiz `http` bağlantısına izin verir (`app.config.js`).
+  Mağaza derlemelerinde verilmez; uygulama yalnızca `https` sunucuya bağlanır.
+- APK yalnızca 64-bit ARM (`arm64-v8a`) içindir: 2017 sonrası telefonların hemen hepsi. Emülatöre kurulmaz; emülatörde `npm run build:android` kullan.
+- APK Expo'nun hata ayıklama anahtarıyla imzalanır: test dağıtımı için yeterli, Google Play'e yüklenemez
+  (mağaza yayını için ayrı yükleme anahtarı gerekir).
+- Telefonlar ve Mac aynı Wi-Fi'de olmalı; macOS güvenlik duvarı açıksa Node'a gelen bağlantılara izin ver.
+
 ## Açılış ekranı
 
 - Uygulama simgesi de aynı koyu yeşil degrade zeminde A'dır (`assets/icon.png`, Android: `android-icon-background.png` + `android-icon-foreground.png`).

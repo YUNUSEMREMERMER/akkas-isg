@@ -39,4 +39,3 @@ yarn-error.*
 # generated native folders (expo run:ios / expo run:android üretir)
 /ios
 /android
-/android
