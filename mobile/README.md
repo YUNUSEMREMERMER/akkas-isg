@@ -34,11 +34,11 @@ cp .env.example .env.local
 
 ## Komutlar
 
-| Komut | Açıklama |
-| --- | --- |
-| `npx expo start` | Geliştirme sunucusu |
-| `npm run typecheck` | Tip kontrolü |
-| `npm test` | Birim testleri (Jest) |
+| Komut               | Açıklama              |
+| ------------------- | --------------------- |
+| `npx expo start`    | Geliştirme sunucusu   |
+| `npm run typecheck` | Tip kontrolü          |
+| `npm test`          | Birim testleri (Jest) |
 
 ## Klasör yapısı
 
@@ -86,8 +86,9 @@ __tests__/                Birim testleri
 Uygulama simgesi ve sistem açılış ekranı Expo Go'da görünmez; bunları görmek için uygulamanın kendi derlemesi gerekir. Mac'te ücretsiz olarak simülatör ve emülatörde denenebilir.
 
 **Bir kez kurulacaklar**
+
 - iOS: App Store'dan güncel **Xcode** (Expo SDK 58, iOS 27 SDK ister). Xcode'u bir kez açıp ek bileşenleri ve bir iOS simülatörünü yükleyin. CocoaPods yoksa ilk derlemede Expo CLI kurmayı önerir.
-- Android: **Android Studio**. Kurulumda Android SDK'yı seçin; *Device Manager* ile bir emülatör (ör. Pixel, güncel Android) oluşturun. `~/.zshrc` dosyasına:
+- Android: **Android Studio**. Kurulumda Android SDK'yı seçin; _Device Manager_ ile bir emülatör (ör. Pixel, güncel Android) oluşturun. `~/.zshrc` dosyasına:
   ```
   export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
   export ANDROID_HOME="$HOME/Library/Android/sdk"
@@ -95,10 +96,12 @@ Uygulama simgesi ve sistem açılış ekranı Expo Go'da görünmez; bunları g�
   ```
 
 **Derleme ve çalıştırma** (`mobile` klasöründe, backend çalışırken)
+
 ```
 npm run build:ios        # simülatörü açar, derleyip kurar
 npm run build:android    # emülatör açıkken derleyip kurar
 ```
+
 İlk derleme 5–15 dakika sürer; sonrakiler daha hızlıdır. Komutlar `ios/` ve `android/` klasörlerini üretir; bunlar git'e girmez ve her zaman `app.json`'dan yeniden üretilebilir. Simge veya açılış ekranı değişince güncel hâlini görmek için `npx expo prebuild --clean` ile klasörleri yeniden üretin, ardından derleyin.
 
 **Backend adresi:** `.env.local` dosyasındaki `EXPO_PUBLIC_API_URL` için Mac'in yerel ağ IP adresini kullanın (telefondaki Expo Go ayarıyla aynı). Bu adres hem iOS simülatöründe hem Android emülatöründe çalışır; emülatörde `localhost` emülatörün kendisini gösterir. Hata ayıklama derlemeleri `http` bağlantısına izin verir; mağaza derlemesi `https` adresli sunucu ister.
@@ -119,6 +122,7 @@ Ekibe dağıtmak ve gerçek telefonlarda denemek için. Uygulama aynı Wi-Fi'dek
    ya da dosyayı (Drive, WhatsApp vb.) gönderip telefonda açarak ("Bilinmeyen kaynaklar" izni istenir).
 
 Notlar:
+
 - `ALLOW_HTTP=1` yalnızca bu komutta verilir ve şifresiz `http` bağlantısına izin verir (`app.config.js`).
   Mağaza derlemelerinde verilmez; uygulama yalnızca `https` sunucuya bağlanır.
 - APK yalnızca 64-bit ARM (`arm64-v8a`) içindir: 2017 sonrası telefonların hemen hepsi. Emülatöre kurulmaz; emülatörde `npm run build:android` kullan.
