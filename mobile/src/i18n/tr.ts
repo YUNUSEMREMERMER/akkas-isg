@@ -214,7 +214,7 @@ export const tr = {
     saveDetails: "Kaydet",
     detailsUpdated: "Eğitim bilgileri güncellendi.",
     videos: "Videolar ({count})",
-    videosHint: "Videolar sırayla izlenir. Yeni video sunucuda npm run add-video komutuyla eklenir.",
+    videosHint: "Videolar sırayla izlenir. Yeni videolar sunucudan eklenir.",
     moveUpA11y: "{title} videosunu yukarı taşı",
     moveDownA11y: "{title} videosunu aşağı taşı",
     renameVideoA11y: "{title} videosunun adını değiştir",

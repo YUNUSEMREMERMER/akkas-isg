@@ -398,19 +398,35 @@ function Completions({ detail }: { detail: AdminTrainingDetail }) {
       <Text style={styles.section}>{t("admin.completions", { count: detail.totalCompleted })}</Text>
       {detail.companies.length === 0 ? <Text style={styles.meta}>{t("admin.noCompletions")}</Text> : null}
       {detail.companies.map(({ company, employees }) => (
-        <View key={company.id} style={styles.companyCard}>
-          <View style={styles.companyHead}>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.companyName}>{company.name}</Text>
-              <Text style={styles.meta}>{company.code}</Text>
-            </View>
-            <Badge label={t("admin.people", { count: employees.length })} kind="info" />
-          </View>
-          {employees.map((e) => (
-            <EmployeeRow key={e.id} employee={e} />
-          ))}
-        </View>
+        <CompanyCompletions key={company.id} company={company} employees={employees} />
       ))}
+    </View>
+  );
+}
+
+/** Firma kartı: dokununca açılır ve eğitimi tamamlayan çalışanları gösterir. */
+function CompanyCompletions({ company, employees }: AdminTrainingDetail["companies"][number]) {
+  const { colors } = useTheme();
+  const styles = useStyles();
+  const { t } = useI18n();
+  const [open, setOpen] = useState(false);
+  return (
+    <View style={styles.companyCard}>
+      <Pressable
+        onPress={() => setOpen((o) => !o)}
+        style={({ pressed }) => [styles.companyHead, pressed && { opacity: 0.7 }]}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+        accessibilityLabel={`${company.name}, ${t("admin.people", { count: employees.length })}`}
+      >
+        <View style={{ flex: 1 }}>
+          <Text style={styles.companyName}>{company.name}</Text>
+          <Text style={styles.meta}>{company.code}</Text>
+        </View>
+        <Badge label={t("admin.people", { count: employees.length })} kind="info" />
+        <Ionicons name={open ? "chevron-up" : "chevron-down"} size={18} color={colors.tint} />
+      </Pressable>
+      {open ? employees.map((e) => <EmployeeRow key={e.id} employee={e} />) : null}
     </View>
   );
 }

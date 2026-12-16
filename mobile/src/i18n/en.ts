@@ -206,7 +206,7 @@ export const en: Messages = {
     saveDetails: "Save",
     detailsUpdated: "Training details updated.",
     videos: "Videos ({count})",
-    videosHint: "Videos are watched in order. New videos are added on the server with npm run add-video.",
+    videosHint: "Videos are watched in order. New videos are added on the server.",
     moveUpA11y: "Move {title} up",
     moveDownA11y: "Move {title} down",
     renameVideoA11y: "Rename {title}",
