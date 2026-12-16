@@ -1,29 +1,20 @@
 /**
- * Sisteme elle eğitim videosu ekler: dosyayı depolama klasörüne kopyalar ve veritabanına kaydeder.
+ * Bir eğitime video ekler: dosyayı depolama klasörüne kopyalar ve veritabanına kaydeder.
  *
  * Kullanım:
- *   npm run add-video -- --file ./yangin.mp4 --title "Yangın Güvenliği" \
- *     [--description "..."] [--cover ./kapak.jpg] [--duration 754] [--order 1] [--passive]
+ *   npm run add-video -- --training <eğitim id> --file ./yangin-1.mp4 --title "Yangının sınıfları" \
+ *     [--duration 754] [--position 2]
  *
+ * --position verilmezse video eğitimin sonuna eklenir (1 = ilk sıra).
  * --duration verilmezse süre ffprobe ile (ffmpeg paketi) otomatik okunur.
- * --passive verilirse video pasif eklenir; admin uygulamadan aktif yapabilir.
+ *
+ * Eğitimi tamamlamış çalışanlar tamamlanmış kalır; eğitimi henüz bitirmemiş olanlar yeni videoyu da izler.
  */
 import { execFileSync } from "node:child_process";
-import { randomUUID } from "node:crypto";
-import { copyFileSync, existsSync, mkdirSync, statSync } from "node:fs";
-import path from "node:path";
 import { parseArgs } from "node:util";
 import { prisma } from "../src/lib/prisma.js";
-import { storageRoot } from "../src/lib/storage.js";
-import { VideoStatus } from "../src/generated/prisma/enums.js";
-
-const VIDEO_EXTENSIONS = [".mp4", ".m4v", ".mov"];
-const IMAGE_EXTENSIONS = [".jpg", ".jpeg", ".png", ".webp"];
-
-function fail(message: string): never {
-  console.error(`Hata: ${message}`);
-  process.exit(1);
-}
+import { TrainingStatus } from "../src/generated/prisma/enums.js";
+import { fail, formatDuration, requireFile, store, VIDEO_EXTENSIONS } from "./media.js";
 
 function readDuration(file: string): number {
   try {
@@ -40,55 +31,49 @@ function readDuration(file: string): number {
   }
 }
 
-/** Dosyayı depolama klasörüne benzersiz bir adla kopyalar, depolama anahtarını döner. */
-function store(file: string, folder: string, allowed: string[]): string {
-  if (!existsSync(file) || !statSync(file).isFile()) fail(`Dosya bulunamadı: ${file}`);
-  const ext = path.extname(file).toLowerCase();
-  if (!allowed.includes(ext)) fail(`Desteklenmeyen dosya türü (${ext}). İzin verilenler: ${allowed.join(", ")}`);
-  const key = `${folder}/${randomUUID()}${ext}`;
-  mkdirSync(path.join(storageRoot, folder), { recursive: true });
-  copyFileSync(file, path.join(storageRoot, key));
-  return key;
-}
-
 async function main() {
   const { values } = parseArgs({
     options: {
+      training: { type: "string" },
       file: { type: "string" },
       title: { type: "string" },
-      description: { type: "string" },
-      cover: { type: "string" },
       duration: { type: "string" },
-      order: { type: "string" },
-      passive: { type: "boolean", default: false },
+      position: { type: "string" },
     },
   });
-  if (!values.file || !values.title?.trim()) {
-    fail('Kullanım: npm run add-video -- --file <video.mp4> --title "Başlık" [--description ..] [--cover kapak.jpg] [--duration saniye] [--order sıra] [--passive]');
+  const title = values.title?.trim();
+  if (!values.training || !values.file || !title || title.length < 2) {
+    fail('Kullanım: npm run add-video -- --training <eğitim id> --file <video.mp4> --title "Başlık" [--duration saniye] [--position sıra]');
   }
+  if (!/^[0-9a-f-]{36}$/i.test(values.training)) fail("--training geçerli bir eğitim id'si olmalı (npm run list-trainings).");
+  const training = await prisma.training.findFirst({
+    where: { id: values.training, status: { not: TrainingStatus.ARCHIVED } },
+    include: { videos: { where: { archivedAt: null }, orderBy: [{ position: "asc" }, { createdAt: "asc" }], select: { id: true } } },
+  });
+  if (!training) fail("Eğitim bulunamadı. Eğitimleri görmek için: npm run list-trainings");
 
-  if (!existsSync(values.file) || !statSync(values.file).isFile()) fail(`Dosya bulunamadı: ${values.file}`);
+  requireFile(values.file);
   const durationSeconds = values.duration ? Number(values.duration) : readDuration(values.file);
   if (!Number.isInteger(durationSeconds) || durationSeconds <= 0) fail("--duration pozitif tam sayı (saniye) olmalı.");
-  const sortOrder = values.order ? Number(values.order) : 0;
-  if (!Number.isInteger(sortOrder)) fail("--order tam sayı olmalı.");
+  const count = training.videos.length;
+  const position = values.position ? Number(values.position) : count + 1;
+  if (!Number.isInteger(position) || position < 1 || position > count + 1) fail(`--position 1 ile ${count + 1} arasında olmalı.`);
 
   const videoKey = store(values.file, "videos", VIDEO_EXTENSIONS);
-  const coverImageKey = values.cover ? store(values.cover, "covers", IMAGE_EXTENSIONS) : null;
 
-  const video = await prisma.video.create({
-    data: {
-      title: values.title.trim(),
-      description: values.description?.trim() || null,
-      videoKey,
-      coverImageKey,
-      durationSeconds,
-      sortOrder,
-      status: values.passive ? VideoStatus.PASSIVE : VideoStatus.ACTIVE,
-    },
+  // Sıralar 0'dan başlayıp ardışık yeniden yazılır; yeni video istenen yere girer
+  const video = await prisma.$transaction(async (tx) => {
+    const created = await tx.video.create({
+      data: { trainingId: training.id, title, videoKey, durationSeconds, position: position - 1 },
+    });
+    const ordered = training.videos.map((v) => v.id);
+    ordered.splice(position - 1, 0, created.id);
+    await Promise.all(ordered.map((id, idx) => tx.video.update({ where: { id }, data: { position: idx } })));
+    return created;
   });
-  const min = Math.floor(durationSeconds / 60);
-  console.log(`Video eklendi: "${video.title}" (${min} dk ${durationSeconds % 60} sn, ${video.status}) — id: ${video.id}`);
+  console.log(
+    `Video eklendi: "${video.title}" (${formatDuration(durationSeconds)}) → "${training.title}" eğitiminin ${position}. videosu — id: ${video.id}`,
+  );
 }
 
 main()

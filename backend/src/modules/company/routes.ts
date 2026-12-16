@@ -5,7 +5,7 @@ import { validate, validated } from "../../middlewares/validate.js";
 import { optionalPasswordSchema, uuidParamSchema } from "../../lib/validation.js";
 import { employeeStatusSchema, listEmployeesSchema } from "./schemas.js";
 import * as company from "./service.js";
-import { employeeVideoProgress } from "../videos/service.js";
+import { employeeTrainingProgress } from "../trainings/service.js";
 import * as certificates from "../certificates/service.js";
 import {
   createCertificatesSchema,
@@ -39,7 +39,7 @@ companyRouter.get("/employees/:id", validate("params", uuidParamSchema), async (
 companyRouter.get("/employees/:id/progress", validate("params", uuidParamSchema), async (req, res) => {
   const { id } = validated(req, "params", uuidParamSchema);
   const employee = await company.getEmployee(companyOf(req), id);
-  res.json({ employee, videos: await employeeVideoProgress(employee.id) });
+  res.json({ employee, trainings: await employeeTrainingProgress(employee.id) });
 });
 
 /** POST /company/employees/:id/approve — onay bekleyen kaydı onayla */
@@ -81,19 +81,19 @@ companyRouter.post(
 
 // ---------------------------------------------------------------- Sertifikalar
 
-/** GET /company/certificates/pending — eğitimi tamamlamış, sertifikası bekleyen çalışan-video çiftleri */
+/** GET /company/certificates/pending — eğitimi tamamlamış, sertifikası bekleyen çalışan-eğitim çiftleri */
 companyRouter.get("/certificates/pending", validate("query", pendingCertificatesSchema), async (req, res) => {
   const { page, pageSize } = validated(req, "query", pendingCertificatesSchema);
   res.json(await certificates.listPendingCertificates(companyOf(req), page, pageSize));
 });
 
-/** POST /company/certificates — { items: [{ employeeId, videoId }] } tek veya toplu oluşturma */
+/** POST /company/certificates — { items: [{ employeeId, trainingId }] } tek veya toplu oluşturma */
 companyRouter.post("/certificates", validate("body", createCertificatesSchema), async (req, res) => {
   const { items } = validated(req, "body", createCertificatesSchema);
   res.status(201).json({ certificates: await certificates.createCertificates(companyOf(req), req.user!.id, items) });
 });
 
-/** GET /company/certificates?employeeId=&videoId=&search= */
+/** GET /company/certificates?employeeId=&trainingId=&search= */
 companyRouter.get("/certificates", validate("query", listCertificatesSchema), async (req, res) => {
   res.json(await certificates.listCompanyCertificates(companyOf(req), validated(req, "query", listCertificatesSchema)));
 });

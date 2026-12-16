@@ -23,7 +23,7 @@ enum UserStatus {
   PASSIVE // Pasife alınmış; giriş yapamaz, kayıtları korunur
 }
 
-enum VideoStatus {
+enum TrainingStatus {
   ACTIVE
   PASSIVE // Çalışanlara görünmez, ilerleme korunur
   ARCHIVED // "Silindi": herkesten gizli, geçmiş ve sertifikalar korunur
@@ -59,13 +59,14 @@ model User {
   createdAt          DateTime   @default(now())
   updatedAt          DateTime   @updatedAt
 
-  company            Company?        @relation(fields: [companyId], references: [id])
-  approvedBy         User?           @relation("UserApprovals", fields: [approvedById], references: [id])
-  approvedUsers      User[]          @relation("UserApprovals")
-  refreshTokens      RefreshToken[]
-  videoProgresses    VideoProgress[]
-  certificates       Certificate[]   @relation("CertificateEmployee")
-  issuedCertificates Certificate[]   @relation("CertificateIssuer")
+  company             Company?             @relation(fields: [companyId], references: [id])
+  approvedBy          User?                @relation("UserApprovals", fields: [approvedById], references: [id])
+  approvedUsers       User[]               @relation("UserApprovals")
+  refreshTokens       RefreshToken[]
+  videoProgresses     VideoProgress[]
+  trainingCompletions TrainingCompletion[]
+  certificates        Certificate[]        @relation("CertificateEmployee")
+  issuedCertificates  Certificate[]        @relation("CertificateIssuer")
 
   @@index([companyId, role, status])
   @@map("users")
@@ -85,23 +86,42 @@ model RefreshToken {
   @@map("refresh_tokens")
 }
 
-model Video {
-  id              String      @id @default(uuid()) @db.Uuid
-  title           String
-  description     String?
-  coverImageKey   String? // Dosya depolamadaki kapak görseli yolu
-  videoKey        String // Dosya depolamadaki video yolu
-  durationSeconds Int
-  status          VideoStatus @default(ACTIVE)
-  sortOrder       Int         @default(0)
-  archivedAt      DateTime?
-  createdAt       DateTime    @default(now())
-  updatedAt       DateTime    @updatedAt
+// Eğitim: sertifikanın verildiği birim. Bir veya daha çok videodan oluşur; videolar sırayla izlenir.
+model Training {
+  id            String         @id @default(uuid()) @db.Uuid
+  title         String
+  description   String?
+  coverImageKey String? // Dosya depolamadaki kapak görseli yolu
+  status        TrainingStatus @default(ACTIVE)
+  sortOrder     Int            @default(0)
+  archivedAt    DateTime?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
 
-  progresses   VideoProgress[]
+  videos       Video[]
+  completions  TrainingCompletion[]
   certificates Certificate[]
 
   @@index([status, sortOrder])
+  @@map("trainings")
+}
+
+// Eğitimin bir videosu. Silinen (arşivlenen) video eğitimden çıkar; izleme kayıtları korunur.
+model Video {
+  id              String    @id @default(uuid()) @db.Uuid
+  trainingId      String    @db.Uuid
+  title           String
+  videoKey        String // Dosya depolamadaki video yolu
+  durationSeconds Int
+  position        Int // Eğitim içindeki sıra (küçük olan önce)
+  archivedAt      DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  training   Training        @relation(fields: [trainingId], references: [id])
+  progresses VideoProgress[]
+
+  @@index([trainingId, position])
   @@map("videos")
 }
 
@@ -123,30 +143,46 @@ model VideoProgress {
   @@map("video_progresses")
 }
 
+// Çalışanın eğitimi tamamladığı an: o an eğitimde bulunan tüm videoların sonuncusunun bittiği zaman.
+// Bir kez yazılır, geri alınmaz (eğitime sonradan video eklense de).
+model TrainingCompletion {
+  id          String   @id @default(uuid()) @db.Uuid
+  userId      String   @db.Uuid
+  trainingId  String   @db.Uuid
+  completedAt DateTime
+
+  user     User     @relation(fields: [userId], references: [id])
+  training Training @relation(fields: [trainingId], references: [id])
+
+  @@unique([userId, trainingId])
+  @@index([trainingId])
+  @@map("training_completions")
+}
+
 model Certificate {
   id                String   @id @default(uuid()) @db.Uuid
   certificateNumber String   @unique // Ör. AKK-2026-000123
   userId            String   @db.Uuid
-  videoId           String   @db.Uuid
+  trainingId        String   @db.Uuid
   companyId         String   @db.Uuid
   issuedById        String   @db.Uuid
   issuedAt          DateTime @default(now())
   pdfKey            String?
 
   // Sertifika oluşturulduğu andaki bilgiler (sonradan değişmez)
-  employeeFullName     String
-  companyName          String
-  videoTitle           String
-  videoDurationSeconds Int
-  completedAt          DateTime
-  issuerFullName       String
+  employeeFullName        String
+  companyName             String
+  trainingTitle           String
+  trainingDurationSeconds Int
+  completedAt             DateTime
+  issuerFullName          String
 
-  user     User    @relation("CertificateEmployee", fields: [userId], references: [id])
-  video    Video   @relation(fields: [videoId], references: [id])
-  company  Company @relation(fields: [companyId], references: [id])
-  issuedBy User    @relation("CertificateIssuer", fields: [issuedById], references: [id])
+  user     User     @relation("CertificateEmployee", fields: [userId], references: [id])
+  training Training @relation(fields: [trainingId], references: [id])
+  company  Company  @relation(fields: [companyId], references: [id])
+  issuedBy User     @relation("CertificateIssuer", fields: [issuedById], references: [id])
 
-  @@unique([userId, videoId])
+  @@unique([userId, trainingId])
   @@index([companyId])
   @@map("certificates")
 }

@@ -10,7 +10,7 @@ import { authRouter } from "./modules/auth/routes.js";
 import { adminRouter } from "./modules/admin/routes.js";
 import { companyRouter } from "./modules/company/routes.js";
 import { mediaRouter } from "./modules/media/routes.js";
-import { myRouter } from "./modules/videos/my.routes.js";
+import { myRouter } from "./modules/trainings/my.routes.js";
 
 export function createApp() {
   const app = express();

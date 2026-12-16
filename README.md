@@ -29,10 +29,10 @@ Mobil uygulamayı telefonda çalıştırmak için [mobile/README.md](mobile/READ
 
 - [x] Backend altyapısı: proje yapısı, veritabanı şeması, giriş/oturum, şifre değiştirme
 - [x] Kullanıcı yönetimi: yetkili oluşturma, çalışan kaydı ve onayı, pasife alma, şifre sıfırlama
-- [x] Video modülü: listeleme, aktif/pasif/arşiv, izleme ilerlemesi ve sunucu doğrulaması
+- [x] Eğitim modülü: çok videolu eğitimler, sıralı izleme, aktif/pasif/arşiv, izleme ilerlemesi ve sunucu doğrulaması
 - [x] Sertifika modülü: tekli/toplu oluşturma, PDF, indirme
 - [x] Mobil: proje kurulumu, oturum yönetimi, giriş/kayıt/şifre ekranları, rol bazlı menüler
-- [x] Mobil: admin ekranları (yetkililer, videolar)
+- [x] Mobil: admin ekranları (yetkililer, eğitimler)
 - [x] Mobil: firma yetkilisi ekranları (ana sayfa, çalışanlar, sertifikalar)
 - [x] Mobil: çalışan ekranları (eğitimler, video oynatıcı, sertifikalarım)
 - [x] Telefonda uçtan uca deneme, uygulama simgesi ve logo

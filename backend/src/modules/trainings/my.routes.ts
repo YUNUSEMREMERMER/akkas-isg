@@ -4,22 +4,28 @@ import { authorize, requireAuth } from "../../middlewares/auth.js";
 import { validate, validated } from "../../middlewares/validate.js";
 import { uuidParamSchema } from "../../lib/validation.js";
 import { progressSchema } from "./schemas.js";
-import * as videos from "./service.js";
+import * as trainings from "./service.js";
 import * as certificates from "../certificates/service.js";
 
 /** Firma çalışanının kendi işlemleri. */
 export const myRouter = Router();
 myRouter.use(...requireAuth, authorize(Role.EMPLOYEE));
 
-/** GET /my/videos — aktif eğitim videoları ve ilerleme durumu */
-myRouter.get("/videos", async (req, res) => {
-  res.json({ items: await videos.listMyVideos(req.user!.id) });
+/** GET /my/trainings — aktif eğitimler ve ilerleme durumu */
+myRouter.get("/trainings", async (req, res) => {
+  res.json({ items: await trainings.listMyTrainings(req.user!.id) });
 });
 
-/** GET /my/videos/:id — detay, imzalı izleme bağlantısı (streamUrl) ve kaldığı yer */
+/** GET /my/trainings/:id — eğitim, sıralı videoları, her videonun ilerlemesi ve kilit durumu */
+myRouter.get("/trainings/:id", validate("params", uuidParamSchema), async (req, res) => {
+  const { id } = validated(req, "params", uuidParamSchema);
+  res.json(await trainings.getMyTraining(req.user!.id, id));
+});
+
+/** GET /my/videos/:id — video, imzalı izleme bağlantısı (streamUrl), kaldığı yer; kilitliyse 403 VIDEO_LOCKED */
 myRouter.get("/videos/:id", validate("params", uuidParamSchema), async (req, res) => {
   const { id } = validated(req, "params", uuidParamSchema);
-  res.json({ video: await videos.getMyVideo(req.user!.id, id) });
+  res.json({ video: await trainings.getMyVideo(req.user!.id, id) });
 });
 
 /**
@@ -34,7 +40,7 @@ myRouter.post(
   async (req, res) => {
     const { id } = validated(req, "params", uuidParamSchema);
     const { positionSeconds } = validated(req, "body", progressSchema);
-    res.json({ progress: await videos.recordProgress(req.user!.id, id, positionSeconds) });
+    res.json(await trainings.recordProgress(req.user!.id, id, positionSeconds));
   },
 );
 

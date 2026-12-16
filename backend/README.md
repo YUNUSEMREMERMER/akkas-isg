@@ -25,7 +25,9 @@ npm run dev
 | `npm run prisma:migrate` | Şema değişikliğinden yeni migration üretir |
 | `npm run db:seed` | İlk admin hesabını oluşturur (varsa dokunmaz) |
 | `npm run create-admin` | Ek admin hesabı açar (aşağıda) |
-| `npm run add-video` | Elle eğitim videosu ekler (aşağıda) |
+| `npm run add-training` | Yeni eğitim açar (aşağıda) |
+| `npm run add-video` | Eğitime video ekler (aşağıda) |
+| `npm run list-trainings` | Eğitimleri, id'lerini ve videolarını listeler |
 
 ### Admin hesabı açma
 
@@ -73,7 +75,8 @@ src/
   modules/admin/         admin: firma yetkilisi yönetimi
   modules/company/       firma yetkilisi: çalışan yönetimi
   modules/users/         kullanıcı işlemlerinde ortak yardımcılar
-  modules/videos/        admin video yönetimi, çalışan izleme, ilerleme doğrulaması (progress.ts)
+  modules/trainings/     eğitimler: admin yönetimi, çalışan izleme, sıralı kilit ve tamamlanma (state.ts)
+  modules/videos/        izleme ilerlemesinin doğrulaması (progress.ts)
   modules/media/         imzalı medya bağlantılarıyla dosya sunumu
   modules/certificates/  sertifika oluşturma, listeleme, PDF
   lib/certificatePdf.ts  sertifika PDF şablonu
@@ -83,7 +86,7 @@ src/
 prisma/
   schema.prisma, migrations/, seed.ts
 assets/fonts/            sertifika yazı tipi (Inter, OFL lisansı)
-scripts/                create-admin.ts, add-video.ts
+scripts/                create-admin.ts, add-training.ts, add-video.ts, list-trainings.ts
 tests/
 ```
 
@@ -161,39 +164,55 @@ Kurallar:
 | `PATCH` | `/company/employees/:id/status` | `{ status: "ACTIVE" \| "PASSIVE" }`; pasif çalışanın ilerleme ve sertifikaları korunur |
 | `POST` | `/company/employees/:id/reset-password` | `{ password? }` → `{ temporaryPassword? }` |
 
-| `GET` | `/company/employees/:id/progress` | `{ employee, videos }`: her videoda `progress` (`status`, `percent`, `completedAt`) ve `certificate` |
+| `GET` | `/company/employees/:id/progress` | `{ employee, trainings }`: her eğitimde `progress`, `certificate` ve sıralı `videos` (her birinin `progress`'i) |
 
 - **Firma izolasyonu:** firma bilgisi her zaman oturumdaki yetkiliden alınır. Başka firmanın çalışanı `404` olarak görünür.
-- İlerleme listesinde tüm aktif videolar yer alır. Pasif veya silinmiş bir video ise yalnızca çalışanın o videoda kaydı varsa görünür (tamamlanmış eğitime sonradan sertifika verilebilsin diye).
+- İlerleme listesinde tüm aktif eğitimler yer alır. Pasif veya silinmiş bir eğitim ise yalnızca çalışanın o eğitimde kaydı varsa görünür (tamamlanmış eğitime sonradan sertifika verilebilsin diye).
 - Onay bekleyen kayıt pasife alınamaz ve şifresi sıfırlanamaz (`EMPLOYEE_PENDING`); onaylanır veya reddedilir.
 
-### Admin: videolar (`ADMIN`)
+### Eğitimler ve videolar
+
+Sertifika **eğitime** verilir. Bir eğitim bir veya daha çok videodan oluşur:
+
+- Videolar **sırayla** izlenir: bir video, kendinden önceki videoların hepsi tamamlanınca açılır. Kilitli video istenirse `403 VIDEO_LOCKED` döner.
+- Eğitim, içindeki videoların hepsi tamamlanınca **tamamlanır**. Tamamlanma zamanı, videoların en son tamamlananının zamanıdır. Tamamlanma `training_completions` tablosuna bir kez yazılır ve geri alınmaz.
+- Tamamlanmış eğitime sonradan video eklenirse eğitim tamamlanmış kalır; çalışan yeni videoyu isterse izler (videolar kilitsizdir). Eğitimi henüz bitirmemiş çalışan için yeni video da şarttır.
+- Eğitimden bir video silinirse o video artık şart değildir; kalan videoların hepsini bitirmiş çalışanların eğitimi hemen tamamlanır. Eğitimin son videosu silinemez (`409 LAST_VIDEO`); bunun yerine eğitim silinir.
+- Bir video tek bir eğitime aittir. Aynı video iki eğitimde gerekiyorsa dosya ikinci kez eklenir.
+- Çalışan, aktif ve en az bir videosu olan eğitimleri görür.
+
+### Admin: eğitimler (`ADMIN`)
 
 | Yöntem | Yol | Açıklama |
 | --- | --- | --- |
-| `GET` | `/admin/videos` | Liste (`?status=ACTIVE\|PASSIVE`, `?search=`, sayfalama). Her videoda `completedCount` |
-| `PATCH` | `/admin/videos/:id/status` | `{ status: "ACTIVE" \| "PASSIVE" }` |
-| `GET` | `/admin/videos/:id` | Detay: `{ video, totalCompleted, companies: [{ company, employees: [{ ..., completedAt, certificate }] }] }` |
-| `PATCH` | `/admin/videos/:id` | `{ title?, description? }` |
-| `PUT` | `/admin/videos/:id/cover` | Kapak yükle: `multipart/form-data`, alan adı `cover`; JPEG, PNG veya WebP, en fazla 5 MB |
-| `DELETE` | `/admin/videos/:id/cover` | Kapağı kaldır |
-| `DELETE` | `/admin/videos/:id` | Siler → 204 |
+| `GET` | `/admin/trainings` | Liste (`?status=ACTIVE\|PASSIVE`, `?search=`, sayfalama). Her eğitimde `videoCount`, `durationSeconds`, `completedCount` |
+| `PATCH` | `/admin/trainings/:id/status` | `{ status: "ACTIVE" \| "PASSIVE" }` |
+| `GET` | `/admin/trainings/:id` | Detay: `{ training, videos, totalCompleted, companies: [{ company, employees: [{ ..., completedAt, certificate }] }] }` |
+| `PATCH` | `/admin/trainings/:id` | `{ title?, description? }` |
+| `PUT` | `/admin/trainings/:id/video-order` | `{ videoIds }`: eğitimdeki videoların hepsi, yeni sırasıyla → `{ videos }` |
+| `PUT` | `/admin/trainings/:id/cover` | Kapak yükle: `multipart/form-data`, alan adı `cover`; JPEG, PNG veya WebP, en fazla 5 MB |
+| `DELETE` | `/admin/trainings/:id/cover` | Kapağı kaldır |
+| `DELETE` | `/admin/trainings/:id` | Siler → 204 |
+| `PATCH` | `/admin/videos/:id` | `{ title }` |
+| `DELETE` | `/admin/videos/:id` | Videoyu eğitimden çıkarır → 204 |
 
-- **Pasif** video çalışanlara görünmez; çalışanın ilerlemesi korunur, video tekrar aktif olunca kaldığı yerden devam eder.
-- Detay ekranında videoyu tamamlayan çalışanlar firma unvanına göre gruplanır; her çalışanda tamamlama tarihi ve sertifikası (oluşturulduysa) görünür.
+- Eğitim ve videolar komutla eklenir (aşağıda); uygulamadan düzenlenir.
+- **Pasif** eğitim çalışanlara görünmez; çalışanın ilerlemesi korunur, eğitim tekrar aktif olunca kaldığı yerden devam eder.
+- Detay ekranında eğitimi tamamlayan çalışanlar firma unvanına göre gruplanır; her çalışanda tamamlama tarihi ve sertifikası (oluşturulduysa) görünür.
 - Başlık değişince eğitim listeleri yeni başlığı gösterir. Daha önce verilmiş sertifikalardaki eğitim adı değişmez.
 - Kapak görselinin türü dosya uzantısına göre değil, dosyanın içeriğine bakılarak belirlenir. Kapak değiştirilince eski dosya sunucudan silinir.
-- **Silme** aslında arşivlemedir: video admin dahil herkesin listesinden kalkar ve geri alınamaz. İzleme kayıtları ve verilmiş sertifikalar korunur.
+- **Silme** aslında arşivlemedir: eğitim (veya video) admin dahil herkesin listesinden kalkar ve geri alınamaz. İzleme kayıtları, tamamlanmalar ve verilmiş sertifikalar korunur.
 
-### Çalışan: video izleme (`EMPLOYEE`)
+### Çalışan: eğitimler ve video izleme (`EMPLOYEE`)
 
 | Yöntem | Yol | Açıklama |
 | --- | --- | --- |
-| `GET` | `/my/videos` | Aktif videolar; her birinde `progress: { status, percent, lastPositionSeconds, maxVerifiedSeconds, completedAt }` |
-| `GET` | `/my/videos/:id` | Detay + `streamUrl` (imzalı izleme bağlantısı) + `progress` + `certificate` |
-| `POST` | `/my/videos/:id/progress` | `{ positionSeconds }` → `{ progress }` |
+| `GET` | `/my/trainings` | Aktif eğitimler; her birinde `durationSeconds`, `progress` ve `certificate` |
+| `GET` | `/my/trainings/:id` | `{ training, videos }`: videolar sırayla, her birinde `progress` ve `locked` |
+| `GET` | `/my/videos/:id` | Video + `streamUrl` (imzalı izleme bağlantısı) + `progress` + `training` + `index` + `nextVideoId` |
+| `POST` | `/my/videos/:id/progress` | `{ positionSeconds }` → `{ progress, trainingCompletedAt }` |
 
-`status` değerleri: `NOT_STARTED`, `IN_PROGRESS`, `COMPLETED`. Videolarda `certificate` alanı da döner: `COMPLETED` olduğu halde `certificate: null` ise uygulama "Yöneticinizin sertifika oluşturması bekleniyor" uyarısını gösterir.
+Eğitimin `progress` alanı: `{ status, percent, videoCount, completedVideoCount, completedAt, nextVideoId }`. Videonun `progress` alanı: `{ status, percent, lastPositionSeconds, maxVerifiedSeconds, completedAt }`. `status` değerleri: `NOT_STARTED`, `IN_PROGRESS`, `COMPLETED`. Eğitim `COMPLETED` olduğu halde `certificate: null` ise uygulama "Yöneticinizin sertifika oluşturması bekleniyor" uyarısını gösterir.
 
 **Mobil uygulamanın uyması gerekenler:**
 
@@ -201,12 +220,13 @@ Kurallar:
 - İleri sarma ve oynatma hızı değiştirme kapalıdır. Kullanıcı yalnızca `maxVerifiedSeconds` noktasına kadar ileri atlayabilir; geri sarmak serbesttir.
 - `streamUrl` süreli bir bağlantıdır (varsayılan 4 saat); süresi dolarsa detay yeniden istenir.
 
-**Sunucudaki doğrulama** (`src/modules/videos/progress.ts`):
+**Sunucudaki doğrulama** (`src/modules/videos/progress.ts`, eğitim durumu `src/modules/trainings/state.ts`):
 
 - "Kaldığı yer" (`lastPositionSeconds`) her bildirimde kaydedilir.
 - "Doğrulanmış izleme" (`maxVerifiedSeconds`), iki bildirim arasında gerçekte geçen süre × 1,1 kadar ilerleyebilir. %10'luk pay ağ gecikmesiyle geride kalan süreyi telafi eder. İleri sarma, sahte konum veya süre geçmeden art arda gönderilen bildirimler hiçbir şey kazandırmaz.
 - İki bildirim arası 60 saniyeden uzunsa (uygulama kapandı, bağlantı koptu) aradaki süre izlenmiş sayılmaz.
 - Doğrulanmış izleme videonun **%95**'ine ulaşınca video tamamlanır. Tamamlanma geri gitmez; video tekrar izlenebilir.
+- Kilitli videonun bildirimleri reddedilir (`403 VIDEO_LOCKED`).
 - Aynı videoya eşzamanlı bildirimler (ör. iki cihaz) satır kilidiyle sıraya girer.
 
 ### Sertifikalar
@@ -215,9 +235,9 @@ Kurallar:
 
 | Yöntem | Yol | Açıklama |
 | --- | --- | --- |
-| `GET` | `/company/certificates/pending` | Eğitimi tamamlamış ama sertifikası olmayan `{ employee, video, completedAt }` kayıtları |
-| `POST` | `/company/certificates` | `{ items: [{ employeeId, videoId }] }` (1–100 adet) → 201 `{ certificates }` |
-| `GET` | `/company/certificates` | Liste (`?employeeId=`, `?videoId=`, `?search=` ad/eğitim/numara, sayfalama) |
+| `GET` | `/company/certificates/pending` | Eğitimi tamamlamış ama sertifikası olmayan `{ employee, training, completedAt }` kayıtları |
+| `POST` | `/company/certificates` | `{ items: [{ employeeId, trainingId }] }` (1–100 adet) → 201 `{ certificates }` |
+| `GET` | `/company/certificates` | Liste (`?employeeId=`, `?trainingId=`, `?search=` ad/eğitim/numara, sayfalama) |
 | `GET` | `/company/certificates/:id` | Detay + `pdfUrl` |
 
 **Çalışan (`EMPLOYEE`):**
@@ -229,9 +249,10 @@ Kurallar:
 
 Kurallar:
 
-- Sertifika yalnızca **tamamlanmış** eğitim için ve çalışan-eğitim başına **bir kez** oluşturulur. Pasif çalışana ve silinmiş videoyu tamamlamış çalışana da oluşturulabilir.
-- **Toplu oluşturma ya hep ya hiç** çalışır: seçilenlerden biri bile uygun değilse hiçbiri oluşmaz. `409 CERTIFICATE_NOT_ALLOWED` döner ve `details` içinde her sorunlu seçim ile sebebi yer alır (`NOT_COMPLETED`, `ALREADY_ISSUED`, `EMPLOYEE_NOT_FOUND`, `VIDEO_NOT_FOUND`).
+- Sertifika yalnızca **tamamlanmış** eğitim için ve çalışan-eğitim başına **bir kez** oluşturulur. Pasif çalışana ve silinmiş eğitimi tamamlamış çalışana da oluşturulabilir.
+- **Toplu oluşturma ya hep ya hiç** çalışır: seçilenlerden biri bile uygun değilse hiçbiri oluşmaz. `409 CERTIFICATE_NOT_ALLOWED` döner ve `details` içinde her sorunlu seçim ile sebebi yer alır (`NOT_COMPLETED`, `ALREADY_ISSUED`, `EMPLOYEE_NOT_FOUND`, `TRAINING_NOT_FOUND`).
 - Numara her yıl baştan başlar ve kesintisiz ilerler: `AKK-2026-000001`. Yıl Türkiye saatine göre belirlenir.
+- Sertifikadaki eğitim süresi, eğitimde bulunan videolardan çalışanın tamamladıklarının toplamıdır (eğitimi bitirdikten sonra eklenen video süreye girmez).
 - Sertifikadaki bilgiler (ad soyad, firma unvanı, eğitim adı ve süresi, tamamlanma tarihi, yetkilinin adı) oluşturulduğu an sabitlenir; sonradan yapılan değişiklikler sertifikayı etkilemez.
 - Sertifikalar süresizdir.
 - PDF, sertifika oluşturulunca `STORAGE_DIR/certificates/` klasörüne yazılır. Dosya yoksa ilk detay isteğinde yeniden üretilir. Şablon `src/lib/certificatePdf.ts` dosyasındadır; Türkçe karakterler için Inter yazı tipi kullanılır (`assets/fonts`, SIL Open Font License).
@@ -241,21 +262,40 @@ Kurallar:
 
 Videolar ve kapak görselleri sunucudaki `STORAGE_DIR` klasöründe durur ve herkese açık adresle sunulmaz. API'nin döndüğü `streamUrl` / `coverUrl` bağlantıları `GET /media/<dosya>?exp=&sig=` biçimindedir: `MEDIA_SIGNING_SECRET` ile imzalanır ve `MEDIA_URL_TTL_MINUTES` sonra geçersiz olur. `Range` istekleri desteklenir, yani oynatıcı videoyu parça parça indirir. Bağlantıların başına `PUBLIC_BASE_URL` eklenir.
 
-### Video ekleme (elle)
+### Eğitim ve video ekleme
 
-Videolar şimdilik komutla eklenir. Komut dosyayı `STORAGE_DIR` içine kopyalar ve veritabanına kaydeder:
+Eğitimler ve videolar komutla eklenir; komutlar dosyaları `STORAGE_DIR` içine kopyalar ve veritabanına kaydeder. Sunucuda `backend` klasöründe çalıştırılır (ayarlar oradaki `.env` dosyasından okunur). Eklenen eğitim ve video sunucuyu yeniden başlatmadan uygulamada görünür.
+
+**1. Eğitimi açın.** Videolar eklenirken çalışanlar yarım eğitim görmesin diye pasif açıp sonra uygulamadan aktif yapmanız önerilir:
 
 ```bash
-npm run add-video -- --file ./yangin.mp4 --title "Yangın Güvenliği" \
-  --description "Temel yangın önlemleri" --cover ./kapak.jpg --order 1
+npm run add-training -- --title "Yangın Güvenliği" --description "Temel yangın önlemleri" --cover ./kapak.jpg --order 1 --passive
+# Eğitim açıldı: "Yangın Güvenliği" (PASSIVE) — id: 3f2c…
 ```
 
 | Parametre | Açıklama |
 | --- | --- |
-| `--file` | Video dosyası (`.mp4`, `.m4v`, `.mov`). Mobil uyumluluk için H.264 MP4 önerilir |
-| `--title` | Başlık |
+| `--title` | Başlık (sertifikaya basılır) |
 | `--description` | Açıklama (isteğe bağlı) |
-| `--cover` | Kapak görseli (`.jpg`, `.png`, `.webp`, isteğe bağlı) |
+| `--cover` | Kapak görseli (`.jpg`, `.png`, `.webp`, isteğe bağlı; uygulamadan da değiştirilebilir) |
+| `--order` | Eğitim listesindeki sıra (küçük olan önce) |
+| `--passive` | Eğitim pasif açılır; admin uygulamadan aktif yapar |
+
+**2. Videoları sırayla ekleyin.** Eğitim id'si 1. adımın çıktısında veya `npm run list-trainings` listesindedir:
+
+```bash
+npm run add-video -- --training 3f2c… --file ./yangin-1.mp4 --title "Yangının sınıfları"
+npm run add-video -- --training 3f2c… --file ./yangin-2.mp4 --title "Söndürücü kullanımı"
+```
+
+| Parametre | Açıklama |
+| --- | --- |
+| `--training` | Eğitim id'si |
+| `--file` | Video dosyası (`.mp4`, `.m4v`, `.mov`). Mobil uyumluluk için H.264 MP4 önerilir |
+| `--title` | Videonun başlığı |
 | `--duration` | Süre (saniye). Verilmezse `ffprobe` ile okunur (sunucuda ffmpeg kurulu olmalı) |
-| `--order` | Listedeki sıra (küçük olan önce) |
-| `--passive` | Video pasif eklenir; admin uygulamadan aktif yapar |
+| `--position` | Eğitim içindeki sıra (1 = ilk). Verilmezse sona eklenir. Sıra uygulamadan da değiştirilebilir |
+
+**3.** Uygulamada Admin → Eğitimler'den eğitimi açıp **aktif** yapın.
+
+Videonun telefonda hızlı başlaması için dosyayı bir kez şu komuttan geçirmeniz önerilir (kalite değişmez): `ffmpeg -i girdi.mp4 -c copy -movflags +faststart cikti.mp4`

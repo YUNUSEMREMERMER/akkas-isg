@@ -13,8 +13,8 @@ export interface CertificatePdfData {
   certificateNumber: string;
   employeeFullName: string;
   companyName: string;
-  videoTitle: string;
-  videoDurationSeconds: number;
+  trainingTitle: string;
+  trainingDurationSeconds: number;
   completedAt: Date;
   issuedAt: Date;
   issuerFullName: string;
@@ -80,7 +80,7 @@ export function renderCertificatePdf(data: CertificatePdfData): Promise<Buffer> 
       info: {
         Title: `Sertifika ${data.certificateNumber}`,
         Author: "AKKAŞ İSG",
-        Subject: data.videoTitle,
+        Subject: data.trainingTitle,
       },
     });
     const chunks: Buffer[] = [];
@@ -146,14 +146,14 @@ export function renderCertificatePdf(data: CertificatePdfData): Promise<Buffer> 
       .font("semibold")
       .fontSize(17)
       .fillColor(COLOR.primary)
-      .text(`“${data.videoTitle}”`, { width: contentW, align: "center" })
+      .text(`“${data.trainingTitle}”`, { width: contentW, align: "center" })
       .moveDown(0.3);
     doc
       .font("regular")
       .fontSize(13)
       .fillColor(COLOR.text)
       .text(
-        `eğitimini (${formatDuration(data.videoDurationSeconds)}) ${formatDate(data.completedAt)} tarihinde başarıyla tamamladığını gösterir.`,
+        `eğitimini (${formatDuration(data.trainingDurationSeconds)}) ${formatDate(data.completedAt)} tarihinde başarıyla tamamladığını gösterir.`,
         { width: contentW, align: "center" },
       );
 

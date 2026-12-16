@@ -3,7 +3,7 @@ import type { Request } from "express";
 /**
  * API yanıt dili. Mesajlar kaynak kodda Türkçe yazılır; istemci `Accept-Language: en`
  * gönderirse hata ve bilgi mesajları buradaki karşılıklarıyla İngilizceye çevrilir.
- * Sertifika PDF'i ve videoların başlıkları çevrilmez.
+ * Sertifika PDF'i ile eğitim ve video başlıkları çevrilmez.
  */
 export type Lang = "tr" | "en";
 
@@ -94,9 +94,16 @@ export const EN_MESSAGES: Record<string, string> = {
   "Onay bekleyen kayıt için önce onaylayın veya reddedin.": "Approve or reject the pending registration first.",
   "Onay bekleyen kaydın şifresi sıfırlanamaz.": "The password of a pending registration cannot be reset.",
 
-  // Videolar ve medya
+  // Eğitimler, videolar ve medya
+  "Eğitim bulunamadı.": "Training not found.",
+  "Eğitim bulunamadı veya artık yayında değil.": "Training not found or no longer published.",
   "Video bulunamadı.": "Video not found.",
   "Video bulunamadı veya artık yayında değil.": "Video not found or no longer published.",
+  "Bu videoyu izlemek için önce önceki videoları tamamlayın.": "Complete the previous videos before watching this one.",
+  "Eğitimin son videosu silinemez. Eğitimi silebilirsiniz.":
+    "The last video of a training cannot be deleted. You can delete the training instead.",
+  "Eğitimdeki videoların hepsi, her biri bir kez gönderilmeli.": "Send every video of the training exactly once.",
+  "En az bir video gönderilmeli.": "Send at least one video.",
   "Konum saniye cinsinden sayı olmalı.": "Position must be a number of seconds.",
   "Konum negatif olamaz.": "Position cannot be negative.",
   "Konum geçersiz.": "Invalid position.",
@@ -119,6 +126,7 @@ export const EN_MESSAGES: Record<string, string> = {
     "Certificates cannot be issued for some of the selected trainings.",
   "Geçersiz çalışan numarası.": "Invalid employee ID.",
   "Geçersiz video numarası.": "Invalid video ID.",
+  "Geçersiz eğitim numarası.": "Invalid training ID.",
   "En az bir sertifika seçilmeli.": "Select at least one certificate.",
   "Tek seferde en fazla 100 sertifika oluşturulabilir.": "At most 100 certificates can be issued at once.",
 };

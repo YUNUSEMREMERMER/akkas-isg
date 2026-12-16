@@ -16,13 +16,13 @@ const certificateSelect = {
   id: true,
   certificateNumber: true,
   userId: true,
-  videoId: true,
+  trainingId: true,
   issuedAt: true,
   completedAt: true,
   employeeFullName: true,
   companyName: true,
-  videoTitle: true,
-  videoDurationSeconds: true,
+  trainingTitle: true,
+  trainingDurationSeconds: true,
   issuerFullName: true,
   pdfKey: true,
 } satisfies Prisma.CertificateSelect;
@@ -63,23 +63,31 @@ async function ensurePdf(cert: CertificateRow): Promise<CertificateRow> {
 
 // ---------------------------------------------------------------- Firma yetkilisi
 
-/** Tamamlanmış ama sertifikası olmayan kayıtlar (firma kimliği SQL parametresi olarak geçer). */
+/** Eğitimi tamamlamış ama sertifikası olmayan kayıtlar (firma kimliği SQL parametresi olarak geçer). */
 const pendingFrom = (companyId: string) => Prisma.sql`
-  FROM video_progresses p
-  JOIN users u ON u.id = p."userId"
-  JOIN videos v ON v.id = p."videoId"
-  WHERE p."completedAt" IS NOT NULL
-    AND u."companyId" = ${companyId}::uuid
+  FROM training_completions tc
+  JOIN users u ON u.id = tc."userId"
+  JOIN trainings t ON t.id = tc."trainingId"
+  WHERE u."companyId" = ${companyId}::uuid
     AND u.role = 'EMPLOYEE'
     AND u.status IN ('ACTIVE', 'PASSIVE')
-    AND NOT EXISTS (SELECT 1 FROM certificates c WHERE c."userId" = p."userId" AND c."videoId" = p."videoId")`;
+    AND NOT EXISTS (SELECT 1 FROM certificates c WHERE c."userId" = tc."userId" AND c."trainingId" = tc."trainingId")`;
 
 export async function countPendingCertificates(companyId: string): Promise<number> {
   const [row] = await prisma.$queryRaw<[{ count: bigint }]>`SELECT count(*) AS count ${pendingFrom(companyId)}`;
   return Number(row?.count ?? 0);
 }
 
-/** Eğitimi tamamlamış ama sertifikası henüz oluşturulmamış çalışan-video çiftleri. */
+/**
+ * Sertifikaya basılacak eğitim süresi: eğitimde bulunan videolardan çalışanın tamamladıklarının toplamı
+ * (eğitimi tamamladıktan sonra eklenen video, çalışanın izlemediği süreyi sertifikaya eklemez).
+ */
+const certifiedDuration = (userIdSql: Prisma.Sql, trainingIdSql: Prisma.Sql) => Prisma.sql`
+  (SELECT COALESCE(sum(v."durationSeconds"), 0)::int FROM videos v
+   JOIN video_progresses p ON p."videoId" = v.id AND p."userId" = ${userIdSql} AND p."completedAt" IS NOT NULL
+   WHERE v."trainingId" = ${trainingIdSql} AND v."archivedAt" IS NULL)`;
+
+/** Eğitimi tamamlamış ama sertifikası henüz oluşturulmamış çalışan-eğitim çiftleri. */
 export async function listPendingCertificates(companyId: string, page: number, pageSize: number) {
   const rows = await prisma.$queryRaw<
     {
@@ -88,22 +96,23 @@ export async function listPendingCertificates(companyId: string, page: number, p
       lastName: string;
       username: string;
       employeeStatus: string;
-      videoId: string;
+      trainingId: string;
       title: string;
-      videoStatus: string;
+      trainingStatus: string;
       durationSeconds: number;
       completedAt: Date;
     }[]
   >`
     SELECT u.id AS "employeeId", u."firstName", u."lastName", u.username, u.status::text AS "employeeStatus",
-           v.id AS "videoId", v.title, v.status::text AS "videoStatus", v."durationSeconds", p."completedAt"
+           t.id AS "trainingId", t.title, t.status::text AS "trainingStatus",
+           ${certifiedDuration(Prisma.sql`u.id`, Prisma.sql`t.id`)} AS "durationSeconds", tc."completedAt"
     ${pendingFrom(companyId)}
-    ORDER BY p."completedAt" ASC, u."firstName" ASC
+    ORDER BY tc."completedAt" ASC, u."firstName" ASC
     LIMIT ${pageSize} OFFSET ${(page - 1) * pageSize}`;
 
   const items = rows.map((r) => ({
     employee: { id: r.employeeId, firstName: r.firstName, lastName: r.lastName, username: r.username, status: r.employeeStatus },
-    video: { id: r.videoId, title: r.title, status: r.videoStatus, durationSeconds: r.durationSeconds },
+    training: { id: r.trainingId, title: r.title, status: r.trainingStatus, durationSeconds: r.durationSeconds },
     completedAt: r.completedAt,
   }));
   return { items, total: await countPendingCertificates(companyId), page, pageSize };
@@ -111,7 +120,7 @@ export async function listPendingCertificates(companyId: string, page: number, p
 
 interface CertificateRequest {
   employeeId: string;
-  videoId: string;
+  trainingId: string;
 }
 
 /**
@@ -120,14 +129,14 @@ interface CertificateRequest {
  * Sertifikadaki bilgiler oluşturulduğu an sabitlenir.
  */
 export async function createCertificates(companyId: string, issuerId: string, requested: CertificateRequest[]) {
-  const items = [...new Map(requested.map((i) => [`${i.employeeId}:${i.videoId}`, i])).values()];
+  const items = [...new Map(requested.map((i) => [`${i.employeeId}:${i.trainingId}`, i])).values()];
   const employeeIds = [...new Set(items.map((i) => i.employeeId))];
-  const videoIds = [...new Set(items.map((i) => i.videoId))];
+  const trainingIds = [...new Set(items.map((i) => i.trainingId))];
   const now = new Date();
 
   const created = await prisma
     .$transaction(async (tx) => {
-      const [company, issuer, employees, videos, progresses, existing] = await Promise.all([
+      const [company, issuer, employees, trainings, completions, existing] = await Promise.all([
         tx.company.findUniqueOrThrow({ where: { id: companyId } }),
         tx.user.findUniqueOrThrow({ where: { id: issuerId } }),
         tx.user.findMany({
@@ -138,28 +147,26 @@ export async function createCertificates(companyId: string, issuerId: string, re
             status: { in: [UserStatus.ACTIVE, UserStatus.PASSIVE] },
           },
         }),
-        tx.video.findMany({ where: { id: { in: videoIds } } }),
-        tx.videoProgress.findMany({
-          where: { userId: { in: employeeIds }, videoId: { in: videoIds }, completedAt: { not: null } },
-        }),
-        tx.certificate.findMany({ where: { userId: { in: employeeIds }, videoId: { in: videoIds } } }),
+        tx.training.findMany({ where: { id: { in: trainingIds } } }),
+        tx.trainingCompletion.findMany({ where: { userId: { in: employeeIds }, trainingId: { in: trainingIds } } }),
+        tx.certificate.findMany({ where: { userId: { in: employeeIds }, trainingId: { in: trainingIds } } }),
       ]);
 
       const employeeById = new Map(employees.map((e) => [e.id, e]));
-      const videoById = new Map(videos.map((v) => [v.id, v]));
-      const key = (u: string, v: string) => `${u}:${v}`;
-      const completedAt = new Map(progresses.map((p) => [key(p.userId, p.videoId), p.completedAt!]));
-      const issued = new Set(existing.map((c) => key(c.userId, c.videoId)));
+      const trainingById = new Map(trainings.map((t) => [t.id, t]));
+      const key = (u: string, t: string) => `${u}:${t}`;
+      const completedAt = new Map(completions.map((c) => [key(c.userId, c.trainingId), c.completedAt]));
+      const issued = new Set(existing.map((c) => key(c.userId, c.trainingId)));
 
-      const problems: { employeeId: string; videoId: string; code: string; message: string }[] = [];
+      const problems: { employeeId: string; trainingId: string; code: string; message: string }[] = [];
       for (const i of items) {
         const problem = !employeeById.has(i.employeeId)
           ? { code: "EMPLOYEE_NOT_FOUND", message: "Çalışan bulunamadı." }
-          : !videoById.has(i.videoId)
-            ? { code: "VIDEO_NOT_FOUND", message: "Video bulunamadı." }
-            : issued.has(key(i.employeeId, i.videoId))
+          : !trainingById.has(i.trainingId)
+            ? { code: "TRAINING_NOT_FOUND", message: "Eğitim bulunamadı." }
+            : issued.has(key(i.employeeId, i.trainingId))
               ? { code: "ALREADY_ISSUED", message: "Bu eğitim için sertifika zaten oluşturulmuş." }
-              : !completedAt.has(key(i.employeeId, i.videoId))
+              : !completedAt.has(key(i.employeeId, i.trainingId))
                 ? { code: "NOT_COMPLETED", message: "Çalışan bu eğitimi henüz tamamlamadı." }
                 : null;
         if (problem) problems.push({ ...i, ...problem });
@@ -181,22 +188,27 @@ export async function createCertificates(companyId: string, issuerId: string, re
         RETURNING "lastNumber"`;
       const first = counter!.lastNumber - items.length + 1;
 
+      const durations = await tx.$queryRaw<{ userId: string; trainingId: string; seconds: number }[]>`
+        SELECT r."userId", r."trainingId", ${certifiedDuration(Prisma.sql`r."userId"`, Prisma.sql`r."trainingId"`)} AS seconds
+        FROM unnest(${items.map((i) => i.employeeId)}::uuid[], ${items.map((i) => i.trainingId)}::uuid[]) AS r("userId", "trainingId")`;
+      const durationOf = new Map(durations.map((d) => [key(d.userId, d.trainingId), d.seconds]));
+
       return tx.certificate.createManyAndReturn({
         data: items.map((i, idx) => {
           const employee = employeeById.get(i.employeeId)!;
-          const video = videoById.get(i.videoId)!;
+          const training = trainingById.get(i.trainingId)!;
           return {
             certificateNumber: `${env.CERTIFICATE_NUMBER_PREFIX}-${year}-${String(first + idx).padStart(6, "0")}`,
             userId: employee.id,
-            videoId: video.id,
+            trainingId: training.id,
             companyId,
             issuedById: issuerId,
             issuedAt: now,
             employeeFullName: fullName(employee),
             companyName: company.name,
-            videoTitle: video.title,
-            videoDurationSeconds: video.durationSeconds,
-            completedAt: completedAt.get(key(i.employeeId, i.videoId))!,
+            trainingTitle: training.title,
+            trainingDurationSeconds: durationOf.get(key(i.employeeId, i.trainingId)) ?? 0,
+            completedAt: completedAt.get(key(i.employeeId, i.trainingId))!,
             issuerFullName: fullName(issuer),
           };
         }),
@@ -230,11 +242,11 @@ export async function listCompanyCertificates(
   const where: Prisma.CertificateWhereInput = {
     companyId,
     ...(query.employeeId && { userId: query.employeeId }),
-    ...(query.videoId && { videoId: query.videoId }),
+    ...(query.trainingId && { trainingId: query.trainingId }),
     ...(query.search && {
       OR: [
         { employeeFullName: { contains: query.search, mode: "insensitive" } },
-        { videoTitle: { contains: query.search, mode: "insensitive" } },
+        { trainingTitle: { contains: query.search, mode: "insensitive" } },
         { certificateNumber: { contains: query.search, mode: "insensitive" } },
       ],
     }),
@@ -275,11 +287,11 @@ export async function getMyCertificate(userId: string, id: string) {
   return present(await ensurePdf(cert));
 }
 
-/** Videolar listesinde gösterilecek kısa sertifika bilgisi (videoId → sertifika). */
-export async function certificatesByVideo(userId: string) {
+/** Eğitim listelerinde gösterilecek kısa sertifika bilgisi (trainingId → sertifika). */
+export async function certificatesByTraining(userId: string) {
   const rows = await prisma.certificate.findMany({
     where: { userId },
-    select: { id: true, videoId: true, certificateNumber: true, issuedAt: true },
+    select: { id: true, trainingId: true, certificateNumber: true, issuedAt: true },
   });
-  return new Map(rows.map(({ videoId, ...c }) => [videoId, c]));
+  return new Map(rows.map(({ trainingId, ...c }) => [trainingId, c]));
 }

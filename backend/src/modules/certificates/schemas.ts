@@ -6,7 +6,7 @@ export const createCertificatesSchema = z.object({
     .array(
       z.object({
         employeeId: z.uuid("Geçersiz çalışan numarası."),
-        videoId: z.uuid("Geçersiz video numarası."),
+        trainingId: z.uuid("Geçersiz eğitim numarası."),
       }),
     )
     .min(1, "En az bir sertifika seçilmeli.")
@@ -15,7 +15,7 @@ export const createCertificatesSchema = z.object({
 
 export const listCertificatesSchema = paginationSchema.extend({
   employeeId: z.uuid().optional(),
-  videoId: z.uuid().optional(),
+  trainingId: z.uuid().optional(),
 });
 
 export const pendingCertificatesSchema = paginationSchema;
