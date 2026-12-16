@@ -1,12 +1,11 @@
 import { useCallback, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { router, useLocalSearchParams } from "expo-router";
+import { router, Stack, useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Progress } from "@/api/company";
 import { myApi } from "@/api/my";
-import { CertificateStatus } from "@/components/CertificateStatus";
 import { progressBadge } from "@/components/employeeBadge";
 import { ErrorState, Loading } from "@/components/list";
 import { ProgressBar } from "@/components/ProgressBar";
@@ -27,19 +26,23 @@ export default function TrainingScreen() {
   const query = useQuery({ queryKey: ["my", "video", id], queryFn: () => myApi.video(id), staleTime: 0, gcTime: 0 });
   const [progress, setProgress] = useState<Progress>();
   const [justCompleted, setJustCompleted] = useState(false);
+  const [trainingCompletedAt, setTrainingCompletedAt] = useState<string | null>(null);
 
+  const trainingId = query.data?.video.training.id;
   const onProgress = useCallback(
-    (p: Progress) => {
+    (p: Progress, completedAt: string | null) => {
       setProgress((prev) => {
         if (p.status === "COMPLETED" && prev?.status !== "COMPLETED" && query.data?.video.progress.status !== "COMPLETED") {
           setJustCompleted(true);
         }
         return p;
       });
-      // Yalnızca eğitim listesi yenilenir; oynatıcının bağlantısı değişmesin diye detay yenilenmez
-      void queryClient.invalidateQueries({ queryKey: ["my", "videos"], exact: true });
+      setTrainingCompletedAt(completedAt);
+      // Eğitim listesi ve eğitim detayı yenilenir; oynatıcının bağlantısı değişmesin diye video detayı yenilenmez
+      void queryClient.invalidateQueries({ queryKey: ["my", "trainings"], exact: true });
+      if (trainingId) void queryClient.invalidateQueries({ queryKey: ["my", "training", trainingId] });
     },
-    [queryClient, query.data],
+    [queryClient, query.data, trainingId],
   );
 
   if (query.isPending) return <Loading />;
@@ -47,6 +50,9 @@ export default function TrainingScreen() {
 
   const v = query.data.video;
   const p = progress ?? v.progress;
+  const training = v.training;
+  // Eğitim bu videoyla tamamlandıysa tebrik, değilse sıradaki videoya geçiş gösterilir
+  const finishedTraining = justCompleted && trainingCompletedAt !== null && training.progress.status !== "COMPLETED";
 
   return (
     <View style={{ flex: 1 }}>
@@ -59,17 +65,27 @@ export default function TrainingScreen() {
         onProgress={onProgress}
       />
       <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.xxl }]} showsVerticalScrollIndicator={false}>
-        {justCompleted ? (
-          <Banner kind="success">{t("employee.congrats")}</Banner>
+        <Stack.Screen options={{ title: t("employee.videoOf", { index: v.index + 1, total: training.videoCount }) }} />
+        {finishedTraining ? <Banner kind="success">{t("employee.congrats")}</Banner> : null}
+        {justCompleted && !finishedTraining && v.nextVideoId ? <Banner kind="success">{t("employee.videoCompleted")}</Banner> : null}
+        {p.status === "COMPLETED" && v.nextVideoId ? (
+          <Button
+            title={t("employee.nextVideo")}
+            icon="arrow-forward"
+            iconRight
+            onPress={() => router.replace({ pathname: "/employee/videos/[id]", params: { id: v.nextVideoId! } })}
+          />
         ) : null}
         <View style={{ gap: 6 }}>
+          <Text style={styles.overline} numberOfLines={1}>
+            {training.title}
+          </Text>
           <Text style={styles.title}>{v.title}</Text>
           <View style={styles.metaRow}>
             <Ionicons name="time-outline" size={15} color={colors.textMuted} />
             <Text style={styles.meta}>{formatDuration(v.durationSeconds)}</Text>
           </View>
         </View>
-        {v.description ? <Text style={styles.description}>{v.description}</Text> : null}
 
         <View style={styles.progress}>
           <View style={styles.progressHead}>
@@ -78,15 +94,16 @@ export default function TrainingScreen() {
           </View>
           <ProgressBar percent={p.percent} color={p.status === "COMPLETED" ? colors.success : colors.primary} />
           {p.completedAt ? <Text style={styles.meta}>{t("manager.completedOnValue", { date: formatDate(p.completedAt) })}</Text> : null}
-          <CertificateStatus progress={p} certificate={v.certificate} />
-          {v.certificate ? (
-            <Button
-              title={t("employee.viewMyCertificate")}
-              variant="secondary"
-              onPress={() => router.push({ pathname: "/employee/certificates/[id]", params: { id: v.certificate!.id } })}
-            />
-          ) : null}
         </View>
+
+        <Button
+          title={t("employee.backToTraining")}
+          variant="secondary"
+          icon="list"
+          onPress={() =>
+            router.canGoBack() ? router.back() : router.replace({ pathname: "/employee/trainings/[id]", params: { id: training.id } })
+          }
+        />
 
         {p.status !== "COMPLETED" ? (
           <View style={styles.helpBox}>
@@ -102,9 +119,9 @@ export default function TrainingScreen() {
 const useStyles = makeStyles((colors) => ({
   content: { padding: spacing.xl - 4, gap: spacing.lg, paddingBottom: spacing.xxl },
   metaRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+  overline: { fontFamily: fonts.bold, fontSize: font.xs, letterSpacing: 0.8, color: colors.tint, textTransform: "uppercase" },
   title: { fontSize: font.xl + 2, fontFamily: fonts.extrabold, letterSpacing: -0.3, color: colors.text },
   meta: { fontFamily: fonts.regular, fontSize: font.sm, color: colors.textMuted },
-  description: { fontFamily: fonts.regular, fontSize: font.md, color: colors.text, lineHeight: 22 },
   progress: {
     gap: spacing.sm,
     backgroundColor: colors.surface,

@@ -12,7 +12,7 @@ import { formatDate } from "@/lib/format";
 import { useI18n } from "@/i18n";
 import { font, fonts, makeStyles, radius, spacing, useTheme } from "@/theme";
 
-const keyOf = (p: { employee: { id: string }; video: { id: string } }) => `${p.employee.id}:${p.video.id}`;
+const keyOf = (p: { employee: { id: string }; training: { id: string } }) => `${p.employee.id}:${p.training.id}`;
 
 /** Tamamlanmış eğitimler için tekli veya toplu sertifika oluşturma. */
 export default function PendingCertificatesScreen() {
@@ -35,7 +35,7 @@ export default function PendingCertificatesScreen() {
 
   const create = useMutation({
     mutationFn: (list: PendingCertificate[]) =>
-      companyApi.createCertificates(list.map((i) => ({ employeeId: i.employee.id, videoId: i.video.id }))),
+      companyApi.createCertificates(list.map((i) => ({ employeeId: i.employee.id, trainingId: i.training.id }))),
     onSuccess: (r) => {
       setSelected(new Set());
       setMessage({ kind: "success", text: t("manager.certificatesCreated", { count: r.certificates.length }) });
@@ -45,8 +45,8 @@ export default function PendingCertificatesScreen() {
       if (err instanceof ApiError && Array.isArray(err.details)) {
         // Hangi seçimin neden reddedildiğini isimleriyle göster
         const lines = (err.details as CertificateProblem[]).map((d) => {
-          const item = items.find((i) => i.employee.id === d.employeeId && i.video.id === d.videoId);
-          return item ? `• ${item.employee.firstName} ${item.employee.lastName} — ${item.video.title}: ${d.message}` : `• ${d.message}`;
+          const item = items.find((i) => i.employee.id === d.employeeId && i.training.id === d.trainingId);
+          return item ? `• ${item.employee.firstName} ${item.employee.lastName} — ${item.training.title}: ${d.message}` : `• ${d.message}`;
         });
         setMessage({ kind: "error", text: `${err.message}\n${lines.join("\n")}` });
         void query.refetch();
@@ -116,7 +116,7 @@ export default function PendingCertificatesScreen() {
               style={[styles.item, checked && styles.itemChecked]}
               accessibilityRole="checkbox"
               accessibilityState={{ checked }}
-              accessibilityLabel={`${item.employee.firstName} ${item.employee.lastName}, ${item.video.title}`}
+              accessibilityLabel={`${item.employee.firstName} ${item.employee.lastName}, ${item.training.title}`}
             >
               <Ionicons name={checked ? "checkbox" : "square-outline"} size={22} color={colors.tint} />
               <View style={{ flex: 1, gap: 2 }}>
@@ -124,7 +124,7 @@ export default function PendingCertificatesScreen() {
                   {item.employee.firstName} {item.employee.lastName}
                   {item.employee.status === "PASSIVE" ? <Text style={styles.muted}>{t("common.passiveSuffix")}</Text> : null}
                 </Text>
-                <Text style={styles.training}>{item.video.title}</Text>
+                <Text style={styles.training}>{item.training.title}</Text>
                 <Text style={styles.muted}>{t("manager.completedOnValue", { date: formatDate(item.completedAt) })}</Text>
               </View>
             </Pressable>

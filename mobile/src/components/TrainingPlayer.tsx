@@ -18,8 +18,8 @@ interface Props {
   streamUrl: string;
   durationSeconds: number;
   initialProgress: Progress;
-  /** Sunucunun döndüğü her ilerleme güncellemesinde çağrılır. */
-  onProgress(progress: Progress): void;
+  /** Sunucunun döndüğü her ilerleme güncellemesinde çağrılır; eğitim tamamlandıysa tamamlanma zamanıyla. */
+  onProgress(progress: Progress, trainingCompletedAt: string | null): void;
 }
 
 /**
@@ -56,7 +56,7 @@ export function TrainingPlayer({ videoId, streamUrl, durationSeconds, initialPro
     async (position: number) => {
       lastSentAt.current = Date.now();
       try {
-        const { progress } = await myApi.progress(videoId, position);
+        const { progress, trainingCompletedAt } = await myApi.progress(videoId, position);
         const wasCompleted = progressRef.current.status === "COMPLETED";
         progressRef.current = progress;
         if (progress.status === "COMPLETED") {
@@ -64,7 +64,7 @@ export function TrainingPlayer({ videoId, streamUrl, durationSeconds, initialPro
           setFrontierView(durationSeconds);
           if (!wasCompleted) setNotice(undefined);
         }
-        onProgress(progress);
+        onProgress(progress, trainingCompletedAt);
         return progress;
       } catch {
         // Bağlantı sorunu: bir sonraki bildirimde tekrar denenir

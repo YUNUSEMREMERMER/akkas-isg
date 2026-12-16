@@ -16,8 +16,8 @@ export default function AdminTabs() {
         }}
       />
       <Tabs.Screen
-        name="videos"
-        options={{ title: t("admin.videosTitle"), tabBarLabel: t("admin.videosTab"), tabBarIcon: tabIcon("play-circle-outline") }}
+        name="trainings"
+        options={{ title: t("admin.trainingsTitle"), tabBarLabel: t("admin.trainingsTab"), tabBarIcon: tabIcon("play-circle-outline") }}
       />
       <Tabs.Screen name="profile" options={{ title: t("common.profile"), tabBarIcon: tabIcon("person-circle-outline") }} />
     </Tabs>

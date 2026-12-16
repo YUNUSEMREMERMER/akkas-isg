@@ -39,7 +39,7 @@ export default function MyCertificatesScreen() {
       renderItem={({ item }) => (
         <ListRow
           leading={<IconBox name="ribbon-outline" tone="success" size={44} />}
-          title={item.videoTitle}
+          title={item.trainingTitle}
           subtitle={`${item.certificateNumber} · ${formatDate(item.issuedAt)}`}
           onPress={() => router.push({ pathname: "/employee/certificates/[id]", params: { id: item.id } })}
         />

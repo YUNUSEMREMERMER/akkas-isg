@@ -17,20 +17,32 @@ export interface Manager {
   company: Company;
 }
 
-export type VideoStatus = "ACTIVE" | "PASSIVE";
+export type TrainingStatus = "ACTIVE" | "PASSIVE";
+
+export interface AdminTraining {
+  id: string;
+  title: string;
+  description: string | null;
+  status: TrainingStatus;
+  sortOrder: number;
+  createdAt: string;
+  coverUrl: string | null;
+  videoCount: number;
+  durationSeconds: number;
+}
+
+export interface AdminTrainingListItem extends AdminTraining {
+  completedCount: number;
+}
 
 export interface AdminVideo {
   id: string;
   title: string;
-  description: string | null;
   durationSeconds: number;
-  status: VideoStatus;
-  sortOrder: number;
-  createdAt: string;
-  coverUrl: string | null;
+  position: number;
 }
 
-export interface VideoCompletion {
+export interface TrainingCompletion {
   id: string;
   firstName: string;
   lastName: string;
@@ -40,10 +52,11 @@ export interface VideoCompletion {
   certificate: { id: string; certificateNumber: string; issuedAt: string } | null;
 }
 
-export interface AdminVideoDetail {
-  video: AdminVideo;
+export interface AdminTrainingDetail {
+  training: AdminTraining;
+  videos: AdminVideo[];
   totalCompleted: number;
-  companies: { company: Company; employees: VideoCompletion[] }[];
+  companies: { company: Company; employees: TrainingCompletion[] }[];
 }
 
 /** Galeriden seçilen görsel (expo-image-picker sonucu). */
@@ -88,17 +101,26 @@ export const adminApi = {
   setManagerStatus: (id: string, status: "ACTIVE" | "PASSIVE") =>
     request<{ manager: Manager }>(`/admin/managers/${id}/status`, { method: "PATCH", body: { status } }),
 
-  listVideos: (q: ListQuery) => request<Page<AdminVideo>>("/admin/videos", { query: { pageSize: 20, ...q } }),
+  listTrainings: (q: ListQuery) =>
+    request<Page<AdminTrainingListItem>>("/admin/trainings", { query: { pageSize: 20, ...q } }),
 
-  setVideoStatus: (id: string, status: VideoStatus) =>
-    request<{ video: AdminVideo }>(`/admin/videos/${id}/status`, { method: "PATCH", body: { status } }),
+  setTrainingStatus: (id: string, status: TrainingStatus) =>
+    request<{ training: AdminTraining }>(`/admin/trainings/${id}/status`, { method: "PATCH", body: { status } }),
 
-  deleteVideo: (id: string) => request<void>(`/admin/videos/${id}`, { method: "DELETE" }),
+  deleteTraining: (id: string) => request<void>(`/admin/trainings/${id}`, { method: "DELETE" }),
 
-  getVideo: (id: string) => request<AdminVideoDetail>(`/admin/videos/${id}`),
+  getTraining: (id: string) => request<AdminTrainingDetail>(`/admin/trainings/${id}`),
+
+  updateTraining: (id: string, data: { title?: string; description?: string | null }) =>
+    request<{ training: AdminTraining }>(`/admin/trainings/${id}`, { method: "PATCH", body: data }),
+
+  reorderVideos: (id: string, videoIds: string[]) =>
+    request<{ videos: AdminVideo[] }>(`/admin/trainings/${id}/video-order`, { method: "PUT", body: { videoIds } }),
 
   updateVideo: (id: string, data: { title: string }) =>
     request<{ video: AdminVideo }>(`/admin/videos/${id}`, { method: "PATCH", body: data }),
+
+  deleteVideo: (id: string) => request<void>(`/admin/videos/${id}`, { method: "DELETE" }),
 
   uploadCover: (id: string, image: PickedImage) => {
     const form = new FormData();
@@ -109,8 +131,8 @@ export const adminApi = {
       // React Native'in { uri, name, type } biçimini desteklemez.
       form.append("cover", new ExpoFile(image.uri) as unknown as Blob, image.fileName ?? "kapak.jpg");
     }
-    return request<{ video: AdminVideo }>(`/admin/videos/${id}/cover`, { method: "PUT", body: form });
+    return request<{ training: AdminTraining }>(`/admin/trainings/${id}/cover`, { method: "PUT", body: form });
   },
 
-  removeCover: (id: string) => request<{ video: AdminVideo }>(`/admin/videos/${id}/cover`, { method: "DELETE" }),
+  removeCover: (id: string) => request<{ training: AdminTraining }>(`/admin/trainings/${id}/cover`, { method: "DELETE" }),
 };

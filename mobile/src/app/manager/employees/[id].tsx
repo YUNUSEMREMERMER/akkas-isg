@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { companyApi, type EmployeeVideoProgress } from "@/api/company";
+import { Ionicons } from "@expo/vector-icons";
+import { companyApi, type EmployeeTrainingProgress } from "@/api/company";
 import { ApiError } from "@/api/client";
 import { employeeBadge, progressBadge } from "@/components/employeeBadge";
 import { Badge, ErrorState, Loading } from "@/components/list";
@@ -66,7 +67,8 @@ export default function EmployeeDetailScreen() {
     onError,
   });
   const issue = useMutation({
-    mutationFn: (videoIds: string[]) => companyApi.createCertificates(videoIds.map((videoId) => ({ employeeId: id, videoId }))),
+    mutationFn: (trainingIds: string[]) =>
+      companyApi.createCertificates(trainingIds.map((trainingId) => ({ employeeId: id, trainingId }))),
     onSuccess: (r) => done(t("manager.certificatesCreated", { count: r.certificates.length })),
     onError,
   });
@@ -74,10 +76,10 @@ export default function EmployeeDetailScreen() {
   if (query.isPending) return <Loading />;
   if (query.isError) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />;
 
-  const { employee: e, videos } = query.data;
+  const { employee: e, trainings } = query.data;
   const fullName = `${e.firstName} ${e.lastName}`;
-  const awaiting = videos.filter((v) => v.progress.status === "COMPLETED" && !v.certificate);
-  const completed = videos.filter((v) => v.progress.status === "COMPLETED").length;
+  const awaiting = trainings.filter((v) => v.progress.status === "COMPLETED" && !v.certificate);
+  const completed = trainings.filter((v) => v.progress.status === "COMPLETED").length;
 
   async function ask(opts: Parameters<typeof confirm>[0], run: () => void) {
     setMessage(undefined);
@@ -132,7 +134,7 @@ export default function EmployeeDetailScreen() {
         <>
           <View style={styles.sectionHead}>
             <Text style={styles.section}>{t("manager.trainings")}</Text>
-            <Text style={styles.meta}>{t("manager.completedCount", { done: completed, total: videos.length })}</Text>
+            <Text style={styles.meta}>{t("manager.completedCount", { done: completed, total: trainings.length })}</Text>
           </View>
           {awaiting.length > 1 ? (
             <Button
@@ -150,11 +152,11 @@ export default function EmployeeDetailScreen() {
               }
             />
           ) : null}
-          {videos.length === 0 ? <Text style={styles.meta}>{t("manager.noTrainings")}</Text> : null}
-          {videos.map((v) => (
-            <VideoProgressCard
+          {trainings.length === 0 ? <Text style={styles.meta}>{t("manager.noTrainings")}</Text> : null}
+          {trainings.map((v) => (
+            <TrainingProgressCard
               key={v.id}
-              video={v}
+              training={v}
               issuing={issue.isPending && issue.variables?.includes(v.id)}
               onIssue={() =>
                 void ask(
@@ -205,10 +207,19 @@ export default function EmployeeDetailScreen() {
   );
 }
 
-function VideoProgressCard({ video: v, issuing, onIssue }: { video: EmployeeVideoProgress; issuing?: boolean; onIssue(): void }) {
+function TrainingProgressCard({
+  training: v,
+  issuing,
+  onIssue,
+}: {
+  training: EmployeeTrainingProgress;
+  issuing?: boolean;
+  onIssue(): void;
+}) {
   const { colors } = useTheme();
   const styles = useStyles();
   const { t } = useI18n();
+  const [open, setOpen] = useState(false);
   const p = v.progress;
   return (
     <View style={styles.video}>
@@ -216,7 +227,7 @@ function VideoProgressCard({ video: v, issuing, onIssue }: { video: EmployeeVide
         <Text style={[styles.videoTitle, { flex: 1 }]}>{v.title}</Text>
         {v.status !== "ACTIVE" ? <Badge label={v.status === "ARCHIVED" ? t("status.removed") : t("common.passive")} kind="muted" /> : null}
       </View>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm, flexWrap: "wrap" }}>
         {progressBadge(p.status)}
         <Text style={styles.meta}>
           {t("common.percent", { value: p.percent })} · {formatDuration(v.durationSeconds)}
@@ -224,6 +235,40 @@ function VideoProgressCard({ video: v, issuing, onIssue }: { video: EmployeeVide
       </View>
       <ProgressBar percent={p.percent} color={p.status === "COMPLETED" ? colors.success : colors.primary} />
       {p.completedAt ? <Text style={styles.meta}>{t("manager.completedOnValue", { date: formatDate(p.completedAt) })}</Text> : null}
+
+      {v.videos.length > 1 ? (
+        <Pressable
+          onPress={() => setOpen((o) => !o)}
+          style={styles.toggle}
+          accessibilityRole="button"
+          accessibilityState={{ expanded: open }}
+        >
+          <Text style={styles.toggleText}>
+            {t("common.videosDone", { done: p.completedVideoCount, total: p.videoCount })} · {open ? t("manager.hideVideos") : t("manager.showVideos")}
+          </Text>
+          <Ionicons name={open ? "chevron-up" : "chevron-down"} size={16} color={colors.tint} />
+        </Pressable>
+      ) : null}
+      {open
+        ? v.videos.map((video, i) => (
+            <View key={video.id} style={styles.videoLine}>
+              <Ionicons
+                name={video.progress.status === "COMPLETED" ? "checkmark-circle" : "ellipse-outline"}
+                size={18}
+                color={video.progress.status === "COMPLETED" ? colors.success : colors.textMuted}
+              />
+              <Text style={[styles.meta, { flex: 1, color: colors.text }]} numberOfLines={2}>
+                {i + 1}. {video.title}
+              </Text>
+              <Text style={styles.meta}>
+                {video.progress.status === "COMPLETED"
+                  ? formatDuration(video.durationSeconds)
+                  : t("common.percent", { value: video.progress.percent })}
+              </Text>
+            </View>
+          ))
+        : null}
+
       {v.certificate ? (
         <LinkText onPress={() => router.push({ pathname: "/manager/certificates/[id]", params: { id: v.certificate!.id } })}>
           {t("manager.viewCertificate", { number: v.certificate.certificateNumber })}
@@ -252,4 +297,7 @@ const useStyles = makeStyles((colors) => ({
     borderColor: colors.border,
   },
   videoTitle: { fontSize: font.md, fontFamily: fonts.semibold, color: colors.text },
+  toggle: { flexDirection: "row", alignItems: "center", gap: spacing.xs, paddingVertical: spacing.xs },
+  toggleText: { fontFamily: fonts.semibold, fontSize: font.sm, color: colors.tint },
+  videoLine: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
 }));

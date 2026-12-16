@@ -50,12 +50,12 @@ src/
     login.tsx, register.tsx, pending.tsx
     set-password.tsx      İlk girişte zorunlu şifre belirleme
     change-password.tsx
-    admin/                Admin: (tabs)/ sekmeler (Yetkililer, Videolar, Profil), managers/new, managers/[id],
-                          videos/[id] (başlık, kapak, tamamlayanlar)
+    admin/                Admin: (tabs)/ sekmeler (Yetkililer, Eğitimler, Profil), managers/new, managers/[id],
+                          trainings/[id] (başlık, açıklama, kapak, video sırası, tamamlayanlar)
     manager/              Firma yetkilisi: (tabs)/ sekmeler (Ana Sayfa, Çalışanlar, Sertifikalar, Profil),
                           employees/[id], certificates/pending, certificates/[id]
     employee/             Çalışan: (tabs)/ sekmeler (Eğitimler, Sertifikalarım, Profil),
-                          videos/[id] (oynatıcı), certificates/[id]
+                          trainings/[id] (sıralı videolar), videos/[id] (oynatıcı), certificates/[id]
   api/                    Backend istemcisi, tipler, oturum anahtarı deposu
   auth/AuthProvider.tsx   Oturum durumu (giriş, çıkış, açılışta oturumu geri yükleme)
   components/             Ortak arayüz bileşenleri
@@ -71,7 +71,7 @@ __tests__/                Birim testleri
 - Dil, giriş ekranının sağ üstündeki TR/EN seçiciden veya Profil sekmesinden değiştirilir. Seçim cihazda saklanır ve hemen uygulanır.
 - Bütün metinler `src/i18n/tr.ts` ve `src/i18n/en.ts` dosyalarındadır. Ekranlar metinleri `t("anahtar")` ile alır ve `useI18n()` kullanır; böylece dil değişince açık ekran da güncellenir. İngilizce sözlükte eksik anahtar olursa TypeScript hata verir.
 - Sunucuya her istekte `Accept-Language` gönderilir; hata mesajları seçili dilde gelir.
-- Eğitim videolarının başlık ve açıklamaları admin'in girdiği gibi gösterilir. Sertifika PDF'i her zaman Türkçedir.
+- Eğitim ve video başlıkları ile açıklamalar admin'in girdiği gibi gösterilir. Sertifika PDF'i her zaman Türkçedir.
 
 ## Tasarım (v2)
 
@@ -144,6 +144,14 @@ Notlar:
 - Renk adlarının görevi: `primary` dolgular (butonlar, ilerleme çubuğu), `header` üst çubuk, `tint` zemin üzerindeki vurgulu yazı ve simgeler, `danger` kırmızı yazı, `dangerFill` kırmızı buton.
 - `__tests__/theme.test.ts` iki temada da yazıların okunur kontrastta olduğunu (WCAG 4.5:1) kontrol eder.
 - Koyu temada giriş ekranında açık renk yazılı logo (`assets/logo-dark.png`), açılış ekranında koyu zemin kullanılır.
+
+## Eğitimler
+
+Bir eğitim bir veya daha çok videodan oluşur; sertifika eğitime verilir (kurallar: `backend/README.md` → "Eğitimler ve videolar").
+
+- **Çalışan:** Eğitimler listesinde her eğitimin ilerlemesi ("1/3 video") görünür. Eğitim ekranında videolar sırayla listelenir: tamamlananlar ✓, sıradaki numaralı, kilitliler 🔒. "Eğitime başla / Devam et" sıradaki videoyu açar. Bir video bitince "Sonraki Video" çıkar; son video bitince eğitim tamamlanır.
+- **Firma yetkilisi:** Çalışan detayında her eğitimin ilerlemesi ve "Videoları göster" ile video ayrıntısı görünür. Sertifika eğitim için oluşturulur.
+- **Admin:** Eğitim detayında başlık, açıklama, kapak ve durum düzenlenir; videoların sırası (↑ ↓), adı değiştirilir veya video eğitimden çıkarılır. Yeni eğitim ve video sunucuda komutla eklenir.
 
 ## Video oynatıcı
 

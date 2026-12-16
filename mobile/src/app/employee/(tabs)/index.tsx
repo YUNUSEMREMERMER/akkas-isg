@@ -2,7 +2,7 @@ import { FlatList, Pressable, RefreshControl, Text, View } from "react-native";
 import { router } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 import { Ionicons } from "@expo/vector-icons";
-import { myApi, type MyVideo } from "@/api/my";
+import { myApi, type MyTraining } from "@/api/my";
 import { useAuth } from "@/auth/AuthProvider";
 import { progressBadge } from "@/components/employeeBadge";
 import { EmptyState, ErrorState, Loading } from "@/components/list";
@@ -21,20 +21,20 @@ export default function TrainingsScreen() {
   const { t } = useI18n();
   const { user } = useAuth();
   const insets = useSafeAreaInsets();
-  const query = useQuery({ queryKey: ["my", "videos"], queryFn: myApi.videos });
+  const query = useQuery({ queryKey: ["my", "trainings"], queryFn: myApi.trainings });
 
   if (query.isPending) return <Loading />;
   if (query.isError) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />;
 
-  const videos = query.data.items;
-  const done = videos.filter((v) => v.progress.status === "COMPLETED").length;
-  const ready = videos.filter((v) => v.certificate).length;
+  const trainings = query.data.items;
+  const done = trainings.filter((v) => v.progress.status === "COMPLETED").length;
+  const ready = trainings.filter((v) => v.certificate).length;
   const fullName = user ? `${user.firstName} ${user.lastName}` : "";
 
   return (
     <FlatList
       style={{ backgroundColor: colors.background }}
-      data={videos}
+      data={trainings}
       keyExtractor={(v) => v.id}
       contentContainerStyle={[styles.list, { paddingTop: insets.top + spacing.lg, paddingBottom: TAB_BAR_SPACE + insets.bottom }]}
       showsVerticalScrollIndicator={false}
@@ -47,44 +47,44 @@ export default function TrainingsScreen() {
             title={t("manager.hello", { name: user?.firstName ?? "" })}
             right={<Avatar name={fullName} />}
           />
-          {videos.length ? (
+          {trainings.length ? (
             <HeroCard style={{ marginTop: spacing.xs }}>
               <View style={styles.heroRow}>
                 <ProgressRing
-                  value={done / videos.length}
-                  label={`${done}/${videos.length}`}
+                  value={done / trainings.length}
+                  label={`${done}/${trainings.length}`}
                   color={colors.mint}
                   trackColor="rgba(255,255,255,0.15)"
                   labelColor={colors.white}
-                  accessibilityLabel={t("employee.trainingsCompleted", { done, total: videos.length })}
+                  accessibilityLabel={t("employee.trainingsCompleted", { done, total: trainings.length })}
                 />
                 <View style={{ flex: 1, gap: 6 }}>
                   <Text style={styles.heroLabel}>{t("employee.progressLabel")}</Text>
                   <Text style={styles.heroTitle}>
-                    {done === videos.length
+                    {done === trainings.length
                       ? t("employee.allDone")
-                      : t("employee.progressText", { done, left: videos.length - done })}
+                      : t("employee.progressText", { done, left: trainings.length - done })}
                   </Text>
                   {ready ? <Text style={styles.heroSub}>{t("employee.certificatesReady", { count: ready })}</Text> : null}
                 </View>
               </View>
             </HeroCard>
           ) : null}
-          {videos.length ? (
+          {trainings.length ? (
             <View style={styles.sectionRow}>
               <Text style={styles.section}>{t("employee.yourTrainings")}</Text>
-              <Text style={styles.sectionMeta}>{t("employee.trainingCount", { count: videos.length })}</Text>
+              <Text style={styles.sectionMeta}>{t("employee.trainingCount", { count: trainings.length })}</Text>
             </View>
           ) : null}
         </View>
       }
-      renderItem={({ item }) => <TrainingCard video={item} />}
+      renderItem={({ item }) => <TrainingCard training={item} />}
       ListEmptyComponent={<EmptyState icon="videocam-outline" title={t("employee.noTrainings")} />}
     />
   );
 }
 
-function TrainingCard({ video: v }: { video: MyVideo }) {
+function TrainingCard({ training: v }: { training: MyTraining }) {
   const { colors } = useTheme();
   const styles = useStyles();
   const { t } = useI18n();
@@ -95,7 +95,7 @@ function TrainingCard({ video: v }: { video: MyVideo }) {
       : t(p.status === "NOT_STARTED" ? "employee.start" : p.status === "IN_PROGRESS" ? "employee.resume" : "employee.rewatch");
   return (
     <Pressable
-      onPress={() => router.push({ pathname: "/employee/videos/[id]", params: { id: v.id } })}
+      onPress={() => router.push({ pathname: "/employee/trainings/[id]", params: { id: v.id } })}
       style={({ pressed }) => [styles.card, pressed && { transform: [{ scale: 0.985 }] }]}
       accessibilityRole="button"
       accessibilityLabel={`${v.title}, ${action}`}
@@ -114,7 +114,10 @@ function TrainingCard({ video: v }: { video: MyVideo }) {
         </Text>
         <View style={styles.metaRow}>
           {progressBadge(p.status)}
-          <Text style={styles.meta}>{formatDuration(v.durationSeconds)}</Text>
+          <Text style={styles.meta}>
+            {p.videoCount > 1 ? `${t("common.videosDone", { done: p.completedVideoCount, total: p.videoCount })} · ` : ""}
+            {formatDuration(v.durationSeconds)}
+          </Text>
         </View>
         {p.status === "IN_PROGRESS" ? (
           <ProgressBar percent={p.percent} />

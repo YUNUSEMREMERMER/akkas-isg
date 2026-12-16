@@ -1,11 +1,11 @@
 import { Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import type { CertificateRef, Progress } from "@/api/company";
+import type { CertificateRef, ProgressStatus } from "@/api/company";
 import { useI18n } from "@/i18n";
 import { font, fonts, makeStyles, spacing, useTheme } from "@/theme";
 
 /** Tamamlanan eğitimde sertifika durumu: hazır mı, yöneticiden mi bekleniyor. */
-export function CertificateStatus({ progress, certificate }: { progress: Progress; certificate: CertificateRef | null }) {
+export function CertificateStatus({ progress, certificate }: { progress: { status: ProgressStatus }; certificate: CertificateRef | null }) {
   const { colors } = useTheme();
   const styles = useStyles();
   const { t } = useI18n();

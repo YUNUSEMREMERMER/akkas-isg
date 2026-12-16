@@ -5,7 +5,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
 import { Ionicons } from "@expo/vector-icons";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { adminApi, type AdminVideoDetail, type PickedImage, type VideoCompletion } from "@/api/admin";
+import { adminApi, type AdminTrainingDetail, type AdminVideo, type PickedImage, type TrainingCompletion } from "@/api/admin";
 import { absoluteUrl, ApiError } from "@/api/client";
 import { Badge, ErrorState, Loading } from "@/components/list";
 import { Banner, Button, LinkText, TextField } from "@/components/ui";
@@ -18,7 +18,7 @@ import { font, fonts, makeStyles, radius, spacing, useTheme } from "@/theme";
 type Message = { kind: "success" | "error"; text: string };
 const errorText = (err: unknown) => (err instanceof ApiError ? err.message : translate("common.unexpectedError"));
 
-export default function AdminVideoDetailScreen() {
+export default function AdminTrainingDetailScreen() {
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
   const styles = useStyles();
@@ -27,22 +27,26 @@ export default function AdminVideoDetailScreen() {
   const queryClient = useQueryClient();
   const [message, setMessage] = useState<Message>();
   const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
   const [titleError, setTitleError] = useState<string>();
 
-  const query = useQuery({ queryKey: ["admin", "video", id], queryFn: () => adminApi.getVideo(id), staleTime: 0 });
-  const video = query.data?.video;
+  const query = useQuery({ queryKey: ["admin", "training", id], queryFn: () => adminApi.getTraining(id), staleTime: 0 });
+  const video = query.data?.training;
 
   useEffect(() => {
-    if (video) setTitle(video.title);
-  }, [video?.title]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (video) {
+      setTitle(video.title);
+      setDescription(video.description ?? "");
+    }
+  }, [video?.title, video?.description]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["admin"] });
   const onError = (err: unknown) => setMessage({ kind: "error", text: errorText(err) });
 
   const saveTitle = useMutation({
-    mutationFn: (newTitle: string) => adminApi.updateVideo(id, { title: newTitle }),
+    mutationFn: (data: { title: string; description: string | null }) => adminApi.updateTraining(id, data),
     onSuccess: () => {
-      setMessage({ kind: "success", text: t("admin.titleUpdated") });
+      setMessage({ kind: "success", text: t("admin.detailsUpdated") });
       void refresh();
     },
     onError: (err) => {
@@ -61,13 +65,13 @@ export default function AdminVideoDetailScreen() {
   });
 
   const status = useMutation({
-    mutationFn: (active: boolean) => adminApi.setVideoStatus(id, active ? "ACTIVE" : "PASSIVE"),
+    mutationFn: (active: boolean) => adminApi.setTrainingStatus(id, active ? "ACTIVE" : "PASSIVE"),
     onSuccess: () => void refresh(),
     onError,
   });
 
   const remove = useMutation({
-    mutationFn: () => adminApi.deleteVideo(id),
+    mutationFn: () => adminApi.deleteTraining(id),
     onSuccess: () => {
       void refresh();
       router.back();
@@ -110,14 +114,14 @@ export default function AdminVideoDetailScreen() {
       return;
     }
     setTitleError(undefined);
-    saveTitle.mutate(trimmed);
+    saveTitle.mutate({ title: trimmed, description: description.trim() || null });
   }
 
   async function onDelete() {
     setMessage(undefined);
     const ok = await confirm({
-      title: t("admin.deleteVideoTitle"),
-      message: t("admin.deleteVideoText", { title: video!.title }),
+      title: t("admin.deleteTrainingTitle"),
+      message: t("admin.deleteTrainingText", { title: video!.title }),
       confirmText: t("common.delete"),
       destructive: true,
     });
@@ -179,11 +183,16 @@ export default function AdminVideoDetailScreen() {
           }}
           error={titleError}
           hint={t("admin.titleHint")}
-          returnKeyType="done"
-          onSubmitEditing={onSaveTitle}
+          returnKeyType="next"
         />
-        {title.trim() !== video.title ? (
-          <Button title={t("admin.saveTitle")} onPress={onSaveTitle} loading={saveTitle.isPending} />
+        <TextField
+          label={t("admin.description")}
+          value={description}
+          onChangeText={setDescription}
+          multiline
+        />
+        {title.trim() !== video.title || description.trim() !== (video.description ?? "") ? (
+          <Button title={t("admin.saveDetails")} onPress={onSaveTitle} loading={saveTitle.isPending} />
         ) : null}
 
         <View style={styles.statusRow}>
@@ -198,22 +207,190 @@ export default function AdminVideoDetailScreen() {
             disabled={status.isPending}
             onValueChange={(v) => status.mutate(v)}
             trackColor={{ true: colors.success, false: colors.border }}
-            accessibilityLabel={active ? t("admin.deactivateVideo") : t("admin.activateVideo")}
+            accessibilityLabel={active ? t("admin.deactivateTraining") : t("admin.activateTraining")}
           />
         </View>
-        <Text style={styles.meta}>{t("admin.durationValue", { duration: formatDuration(video.durationSeconds) })}</Text>
+        <Videos trainingId={id} videos={detail.videos} onMessage={setMessage} />
 
         <Completions detail={detail} />
 
         <View style={{ marginTop: spacing.lg }}>
-          <Button title={t("admin.deleteVideo")} variant="dangerSoft" onPress={() => void onDelete()} loading={remove.isPending} />
+          <Button title={t("admin.deleteTraining")} variant="dangerSoft" onPress={() => void onDelete()} loading={remove.isPending} />
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
   );
 }
 
-function Completions({ detail }: { detail: AdminVideoDetail }) {
+/** Eğitimin videoları: sıra değiştirme, ad değiştirme ve eğitimden çıkarma. */
+function Videos({
+  trainingId,
+  videos,
+  onMessage,
+}: {
+  trainingId: string;
+  videos: AdminVideo[];
+  onMessage(m: Message | undefined): void;
+}) {
+  const { colors } = useTheme();
+  const styles = useStyles();
+  const { t } = useI18n();
+  const queryClient = useQueryClient();
+  const [editing, setEditing] = useState<string>();
+  const [draft, setDraft] = useState("");
+  const refresh = () => queryClient.invalidateQueries({ queryKey: ["admin"] });
+  const onError = (err: unknown) => onMessage({ kind: "error", text: errorText(err) });
+  const total = videos.reduce((sum, v) => sum + v.durationSeconds, 0);
+
+  const reorder = useMutation({
+    mutationFn: (ids: string[]) => adminApi.reorderVideos(trainingId, ids),
+    onSuccess: () => {
+      onMessage({ kind: "success", text: t("admin.orderUpdated") });
+      void refresh();
+    },
+    onError,
+  });
+  const rename = useMutation({
+    mutationFn: ({ videoId, title }: { videoId: string; title: string }) => adminApi.updateVideo(videoId, { title }),
+    onSuccess: () => {
+      setEditing(undefined);
+      onMessage({ kind: "success", text: t("admin.videoRenamed") });
+      void refresh();
+    },
+    onError,
+  });
+  const remove = useMutation({
+    mutationFn: (videoId: string) => adminApi.deleteVideo(videoId),
+    onSuccess: () => {
+      onMessage({ kind: "success", text: t("admin.videoRemoved") });
+      void refresh();
+    },
+    onError,
+  });
+  const busy = reorder.isPending || rename.isPending || remove.isPending;
+
+  function move(index: number, delta: number) {
+    onMessage(undefined);
+    const ids = videos.map((v) => v.id);
+    const [moved] = ids.splice(index, 1);
+    ids.splice(index + delta, 0, moved!);
+    reorder.mutate(ids);
+  }
+
+  function saveRename(videoId: string) {
+    const title = draft.trim();
+    if (title.length < 2) {
+      onMessage({ kind: "error", text: t("validation.titleMin") });
+      return;
+    }
+    rename.mutate({ videoId, title });
+  }
+
+  async function onRemove(v: AdminVideo) {
+    onMessage(undefined);
+    const ok = await confirm({
+      title: t("admin.removeVideoTitle"),
+      message: t("admin.removeVideoText", { title: v.title }),
+      confirmText: t("common.remove"),
+      destructive: true,
+    });
+    if (ok) remove.mutate(v.id);
+  }
+
+  return (
+    <View style={{ gap: spacing.sm, marginTop: spacing.md }}>
+      <View style={styles.sectionHead}>
+        <Text style={styles.section}>{t("admin.videos", { count: videos.length })}</Text>
+        <Text style={styles.meta}>{formatDuration(total)}</Text>
+      </View>
+      <Text style={styles.meta}>{t("admin.videosHint")}</Text>
+      <View style={styles.companyCard}>
+        {videos.map((v, i) =>
+          editing === v.id ? (
+            <View key={v.id} style={[{ gap: spacing.sm }, i > 0 && styles.videoDivider]}>
+              <TextField label={t("admin.videoTitleLabel")} value={draft} onChangeText={setDraft} autoFocus returnKeyType="done" onSubmitEditing={() => saveRename(v.id)} />
+              <View style={{ flexDirection: "row", gap: spacing.sm }}>
+                <View style={{ flex: 1 }}>
+                  <Button title={t("common.cancel")} variant="secondary" onPress={() => setEditing(undefined)} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Button title={t("admin.save")} onPress={() => saveRename(v.id)} loading={rename.isPending} />
+                </View>
+              </View>
+            </View>
+          ) : (
+            <View key={v.id} style={[styles.videoRow, i > 0 && styles.videoDivider, busy && { opacity: 0.6 }]}>
+              <Text style={styles.videoIndex}>{i + 1}</Text>
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text style={styles.employeeName} numberOfLines={2}>
+                  {v.title}
+                </Text>
+                <Text style={styles.meta}>{formatDuration(v.durationSeconds)}</Text>
+              </View>
+              <IconAction icon="chevron-up" label={t("admin.moveUpA11y", { title: v.title })} disabled={busy || i === 0} onPress={() => move(i, -1)} />
+              <IconAction
+                icon="chevron-down"
+                label={t("admin.moveDownA11y", { title: v.title })}
+                disabled={busy || i === videos.length - 1}
+                onPress={() => move(i, 1)}
+              />
+              <IconAction
+                icon="create-outline"
+                label={t("admin.renameVideoA11y", { title: v.title })}
+                disabled={busy}
+                onPress={() => {
+                  onMessage(undefined);
+                  setDraft(v.title);
+                  setEditing(v.id);
+                }}
+              />
+              {videos.length > 1 ? (
+                <IconAction
+                  icon="trash-outline"
+                  color={colors.danger}
+                  label={t("admin.removeVideoA11y", { title: v.title })}
+                  disabled={busy}
+                  onPress={() => void onRemove(v)}
+                />
+              ) : null}
+            </View>
+          ),
+        )}
+      </View>
+    </View>
+  );
+}
+
+function IconAction({
+  icon,
+  label,
+  onPress,
+  disabled,
+  color,
+}: {
+  icon: keyof typeof Ionicons.glyphMap;
+  label: string;
+  onPress(): void;
+  disabled?: boolean;
+  color?: string;
+}) {
+  const { colors } = useTheme();
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      hitSlop={6}
+      style={{ padding: 4, opacity: disabled ? 0.35 : 1 }}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled }}
+    >
+      <Ionicons name={icon} size={20} color={color ?? colors.tint} />
+    </Pressable>
+  );
+}
+
+function Completions({ detail }: { detail: AdminTrainingDetail }) {
   const styles = useStyles();
   const { t } = useI18n();
   return (
@@ -238,7 +415,7 @@ function Completions({ detail }: { detail: AdminVideoDetail }) {
   );
 }
 
-function EmployeeRow({ employee: e }: { employee: VideoCompletion }) {
+function EmployeeRow({ employee: e }: { employee: TrainingCompletion }) {
   const styles = useStyles();
   const { t } = useI18n();
   return (
@@ -289,6 +466,10 @@ const useStyles = makeStyles((colors) => ({
   label: { fontSize: font.md, fontFamily: fonts.semibold, color: colors.text },
   meta: { fontSize: font.sm, color: colors.textMuted, fontFamily: fonts.regular },
   section: { fontSize: font.lg, fontFamily: fonts.extrabold, color: colors.text },
+  sectionHead: { flexDirection: "row", justifyContent: "space-between", alignItems: "baseline" },
+  videoRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  videoDivider: { paddingTop: spacing.md, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
+  videoIndex: { width: 22, textAlign: "center", fontFamily: fonts.bold, fontSize: font.sm, color: colors.tint },
   companyCard: {
     backgroundColor: colors.surface,
     borderRadius: radius.md,

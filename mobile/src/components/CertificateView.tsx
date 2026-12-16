@@ -70,10 +70,10 @@ export function CertificateView({ certificate: c }: { certificate: Certificate }
           </View>
           <View style={styles.training}>
             <Text style={styles.trainingLabel}>{t("certificate.completedTraining")}</Text>
-            <Text style={styles.trainingTitle}>{c.videoTitle}</Text>
+            <Text style={styles.trainingTitle}>{c.trainingTitle}</Text>
           </View>
           <View style={styles.grid}>
-            <Detail label={t("certificate.trainingDuration")} value={formatDuration(c.videoDurationSeconds)} />
+            <Detail label={t("certificate.trainingDuration")} value={formatDuration(c.trainingDurationSeconds)} />
             <Detail label={t("certificate.completedShort")} value={formatDate(c.completedAt)} />
             <Detail label={t("certificate.issuedShort")} value={formatDate(c.issuedAt)} />
             <Detail label={t("certificate.issuer")} value={c.issuerFullName} />

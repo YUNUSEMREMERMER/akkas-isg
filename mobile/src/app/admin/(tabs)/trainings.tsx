@@ -3,7 +3,7 @@ import { Pressable, Switch, Text, View } from "react-native";
 import { router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { adminApi, type AdminVideo, type VideoStatus } from "@/api/admin";
+import { adminApi, type AdminTrainingListItem, type TrainingStatus } from "@/api/admin";
 import { ApiError } from "@/api/client";
 import { Badge, EmptyState, FilterChips, nextPageParam, PagedList, SearchBar } from "@/components/list";
 import { Banner, PageHeader } from "@/components/ui";
@@ -14,14 +14,14 @@ import { useI18n, type TKey } from "@/i18n";
 import { useDebounced } from "@/lib/useDebounced";
 import { font, fonts, makeStyles, radius, shadow, spacing, useTheme } from "@/theme";
 
-type StatusFilter = "ALL" | VideoStatus;
+type StatusFilter = "ALL" | TrainingStatus;
 const FILTERS: { value: StatusFilter; label: TKey }[] = [
   { value: "ALL", label: "common.all" },
   { value: "ACTIVE", label: "common.active" },
   { value: "PASSIVE", label: "common.passive" },
 ];
 
-export default function AdminVideosScreen() {
+export default function AdminTrainingsScreen() {
   const { t } = useI18n();
   const queryClient = useQueryClient();
   const [search, setSearch] = useState("");
@@ -30,40 +30,40 @@ export default function AdminVideosScreen() {
   const q = useDebounced(search.trim());
 
   const query = useInfiniteQuery({
-    queryKey: ["admin", "videos", { search: q, status }],
+    queryKey: ["admin", "trainings", { search: q, status }],
     queryFn: ({ pageParam }) =>
-      adminApi.listVideos({ page: pageParam, search: q || undefined, status: status === "ALL" ? undefined : status }),
+      adminApi.listTrainings({ page: pageParam, search: q || undefined, status: status === "ALL" ? undefined : status }),
     initialPageParam: 1,
     getNextPageParam: nextPageParam,
   });
 
   const onError = (err: unknown) => setError(err instanceof ApiError ? err.message : t("common.unexpectedError"));
-  const invalidate = () => queryClient.invalidateQueries({ queryKey: ["admin", "videos"] });
+  const invalidate = () => queryClient.invalidateQueries({ queryKey: ["admin", "trainings"] });
 
-  const setVideoStatus = useMutation({
-    mutationFn: ({ id, next }: { id: string; next: VideoStatus }) => adminApi.setVideoStatus(id, next),
+  const setTrainingStatus = useMutation({
+    mutationFn: ({ id, next }: { id: string; next: TrainingStatus }) => adminApi.setTrainingStatus(id, next),
     onSuccess: invalidate,
     onError,
   });
 
   const remove = useMutation({
-    mutationFn: (id: string) => adminApi.deleteVideo(id),
+    mutationFn: (id: string) => adminApi.deleteTraining(id),
     onSuccess: invalidate,
     onError,
   });
 
-  async function onDelete(video: AdminVideo) {
+  async function onDelete(training: AdminTrainingListItem) {
     setError(undefined);
     const ok = await confirm({
-      title: t("admin.deleteVideoTitle"),
-      message: t("admin.deleteVideoText", { title: video.title }),
+      title: t("admin.deleteTrainingTitle"),
+      message: t("admin.deleteTrainingText", { title: training.title }),
       confirmText: t("common.delete"),
       destructive: true,
     });
-    if (ok) remove.mutate(video.id);
+    if (ok) remove.mutate(training.id);
   }
 
-  const busyId = setVideoStatus.isPending ? setVideoStatus.variables?.id : remove.isPending ? remove.variables : undefined;
+  const busyId = setTrainingStatus.isPending ? setTrainingStatus.variables?.id : remove.isPending ? remove.variables : undefined;
 
   return (
     <PagedList
@@ -71,19 +71,19 @@ export default function AdminVideosScreen() {
       query={query}
       header={
         <View style={{ gap: spacing.md }}>
-          <PageHeader title={t("admin.videosTitle")} />
+          <PageHeader title={t("admin.trainingsTitle")} />
           {error ? <Banner>{error}</Banner> : null}
-          <SearchBar value={search} onChangeText={setSearch} placeholder={t("admin.videoSearch")} />
+          <SearchBar value={search} onChangeText={setSearch} placeholder={t("admin.trainingSearch")} />
           <FilterChips<StatusFilter> options={FILTERS.map((f) => ({ value: f.value, label: t(f.label) }))} value={status} onChange={setStatus} />
         </View>
       }
       renderItem={({ item }) => (
-        <VideoRow
-          video={item}
+        <TrainingRow
+          training={item}
           busy={busyId === item.id}
           onToggle={(next) => {
             setError(undefined);
-            setVideoStatus.mutate({ id: item.id, next });
+            setTrainingStatus.mutate({ id: item.id, next });
           }}
           onDelete={() => void onDelete(item)}
         />
@@ -92,22 +92,22 @@ export default function AdminVideosScreen() {
         q || status !== "ALL" ? (
           <EmptyState icon="search-outline" title={t("common.noResults")} />
         ) : (
-          <EmptyState icon="videocam-outline" title={t("admin.noVideos")} />
+          <EmptyState icon="videocam-outline" title={t("admin.noTrainings")} />
         )
       }
     />
   );
 }
 
-function VideoRow({
-  video,
+function TrainingRow({
+  training: video,
   busy,
   onToggle,
   onDelete,
 }: {
-  video: AdminVideo;
+  training: AdminTrainingListItem;
   busy: boolean;
-  onToggle(next: VideoStatus): void;
+  onToggle(next: TrainingStatus): void;
   onDelete(): void;
 }) {
   const { colors } = useTheme();
@@ -116,17 +116,19 @@ function VideoRow({
   const active = video.status === "ACTIVE";
   return (
     <Pressable
-      onPress={() => router.push({ pathname: "/admin/videos/[id]", params: { id: video.id } })}
+      onPress={() => router.push({ pathname: "/admin/trainings/[id]", params: { id: video.id } })}
       style={({ pressed }) => [styles.card, busy && { opacity: 0.6 }, pressed && { transform: [{ scale: 0.985 }] }]}
       accessibilityRole="button"
-      accessibilityLabel={t("admin.videoDetails", { title: video.title })}
+      accessibilityLabel={t("admin.trainingDetails", { title: video.title })}
     >
       <VideoCover id={video.id} coverUrl={video.coverUrl} style={styles.cover} iconSize={24} />
       <View style={{ flex: 1, gap: 4 }}>
         <Text style={styles.title} numberOfLines={2}>
           {video.title}
         </Text>
-        <Text style={styles.meta}>{formatDuration(video.durationSeconds)}</Text>
+        <Text style={styles.meta}>
+          {t("common.videoCount", { count: video.videoCount })} · {formatDuration(video.durationSeconds)}
+        </Text>
         <Badge label={active ? t("common.active") : t("common.passive")} kind={active ? "success" : "muted"} />
       </View>
       <View style={styles.actions}>
@@ -135,9 +137,9 @@ function VideoRow({
           disabled={busy}
           onValueChange={(v) => onToggle(v ? "ACTIVE" : "PASSIVE")}
           trackColor={{ true: colors.success, false: colors.border }}
-          accessibilityLabel={t(active ? "admin.videoDeactivateA11y" : "admin.videoActivateA11y", { title: video.title })}
+          accessibilityLabel={t(active ? "admin.trainingDeactivateA11y" : "admin.trainingActivateA11y", { title: video.title })}
         />
-        <Pressable onPress={onDelete} disabled={busy} hitSlop={10} accessibilityRole="button" accessibilityLabel={t("admin.videoDeleteA11y", { title: video.title })}>
+        <Pressable onPress={onDelete} disabled={busy} hitSlop={10} accessibilityRole="button" accessibilityLabel={t("admin.trainingDeleteA11y", { title: video.title })}>
           <Ionicons name="trash-outline" size={22} color={colors.danger} />
         </Pressable>
       </View>
