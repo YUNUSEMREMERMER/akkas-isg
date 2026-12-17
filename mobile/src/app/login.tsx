@@ -68,12 +68,15 @@ export default function LoginScreen() {
         <Glow size={340} color={colors.mint} opacity={0.4} style={{ right: -110, top: -90 }} />
       </LinearGradient>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
+        {/* Kaydırma alanı durum çubuğunun altında başlar: kaydırılan içerik saatin altına girmez,
+            durum çubuğunun arkasında arka plandaki yeşil geçiş görünür */}
         <ScrollView
+          style={{ marginTop: insets.top }}
           contentContainerStyle={{ flexGrow: 1 }}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <View style={[styles.header, { paddingTop: insets.top + spacing.md }]}>
+          <View style={[styles.header, { paddingTop: spacing.md }]}>
             <LanguageSwitch compact onDark />
             <Image
               source={require("../../assets/logo-dark.png")}
