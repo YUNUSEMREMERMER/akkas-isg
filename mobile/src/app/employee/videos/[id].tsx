@@ -118,7 +118,7 @@ export default function TrainingScreen() {
 
 const useStyles = makeStyles((colors) => ({
   content: { padding: spacing.xl - 4, gap: spacing.lg, paddingBottom: spacing.xxl },
-  metaRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+  metaRow: { flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" },
   overline: { fontFamily: fonts.bold, fontSize: font.xs, letterSpacing: 0.8, color: colors.tint, textTransform: "uppercase" },
   title: { fontSize: font.xl + 2, fontFamily: fonts.extrabold, letterSpacing: -0.3, color: colors.text },
   meta: { fontFamily: fonts.regular, fontSize: font.sm, color: colors.textMuted },

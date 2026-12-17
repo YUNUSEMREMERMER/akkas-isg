@@ -167,7 +167,7 @@ const useStyles = makeStyles((colors) => ({
   },
   body: { flex: 1, gap: spacing.sm, justifyContent: "center" },
   title: { fontFamily: fonts.bold, fontSize: font.md, lineHeight: 20, color: colors.text },
-  metaRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  metaRow: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", columnGap: spacing.sm, rowGap: spacing.xs },
   meta: { fontFamily: fonts.semibold, fontSize: font.xs, color: colors.textMuted },
   action: { fontFamily: fonts.bold, fontSize: font.sm, color: colors.tint },
 }));
