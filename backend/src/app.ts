@@ -36,6 +36,11 @@ export function createApp() {
   app.use("/media", mediaRouter);
 
   const api = express.Router();
+  // API yanıtları kişiye özel ve sık değişir: telefonun HTTP önbelleği eski veriyi göstermesin
+  api.use((_req, res, next) => {
+    res.set("Cache-Control", "no-store");
+    next();
+  });
   api.use("/auth", authRouter);
   api.use("/admin", adminRouter);
   api.use("/my", myRouter);

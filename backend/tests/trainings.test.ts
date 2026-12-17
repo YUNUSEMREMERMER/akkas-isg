@@ -329,6 +329,7 @@ describe("Çalışan: eğitimler ve sıralı izleme", () => {
     await createTraining({ title: "Videosuz" }, []);
 
     const res = await request(app).get("/api/v1/my/trainings").set(await login("ali"));
+    expect(res.headers["cache-control"]).toBe("no-store"); // telefon önbelleği eski listeyi göstermesin
     expect(res.body.items.map((t: { title: string }) => t.title)).toEqual(["A", "B"]);
     expect(res.body.items[1]).toMatchObject({
       durationSeconds: 100,

@@ -210,7 +210,7 @@ export default function AdminTrainingDetailScreen() {
             accessibilityLabel={active ? t("admin.deactivateTraining") : t("admin.activateTraining")}
           />
         </View>
-        <Videos trainingId={id} videos={detail.videos} onMessage={setMessage} />
+        <Videos trainingId={id} videos={detail.videos} onBusy={() => setMessage(undefined)} />
 
         <Completions detail={detail} />
 
@@ -223,28 +223,31 @@ export default function AdminTrainingDetailScreen() {
 }
 
 /** Eğitimin videoları: sıra değiştirme, ad değiştirme ve eğitimden çıkarma. */
-function Videos({
-  trainingId,
-  videos,
-  onMessage,
-}: {
-  trainingId: string;
-  videos: AdminVideo[];
-  onMessage(m: Message | undefined): void;
-}) {
+function Videos({ trainingId, videos, onBusy }: { trainingId: string; videos: AdminVideo[]; onBusy(): void }) {
   const { colors } = useTheme();
   const styles = useStyles();
   const { t } = useI18n();
   const queryClient = useQueryClient();
   const [editing, setEditing] = useState<string>();
   const [draft, setDraft] = useState("");
+  // Sonuç mesajı bölümün içinde gösterilir (ekranın üstündeki mesaj, aşağı kaydırılmışken görünmez)
+  const [message, setMessage] = useState<Message>();
+  const onMessage = (m: Message | undefined) => {
+    onBusy();
+    setMessage(m);
+  };
+  const detailKey = ["admin", "training", trainingId];
+  /** Sunucunun döndüğü videoları ekrana hemen yansıtır, sonra listeleri yeniler. */
+  const showVideos = (next: AdminVideo[]) =>
+    queryClient.setQueryData<AdminTrainingDetail>(detailKey, (old) => (old ? { ...old, videos: next } : old));
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["admin"] });
   const onError = (err: unknown) => onMessage({ kind: "error", text: errorText(err) });
   const total = videos.reduce((sum, v) => sum + v.durationSeconds, 0);
 
   const reorder = useMutation({
     mutationFn: (ids: string[]) => adminApi.reorderVideos(trainingId, ids),
-    onSuccess: () => {
+    onSuccess: ({ videos: next }) => {
+      showVideos(next);
       onMessage({ kind: "success", text: t("admin.orderUpdated") });
       void refresh();
     },
@@ -252,7 +255,8 @@ function Videos({
   });
   const rename = useMutation({
     mutationFn: ({ videoId, title }: { videoId: string; title: string }) => adminApi.updateVideo(videoId, { title }),
-    onSuccess: () => {
+    onSuccess: ({ video }) => {
+      showVideos(videos.map((v) => (v.id === video.id ? video : v)));
       setEditing(undefined);
       onMessage({ kind: "success", text: t("admin.videoRenamed") });
       void refresh();
@@ -261,7 +265,8 @@ function Videos({
   });
   const remove = useMutation({
     mutationFn: (videoId: string) => adminApi.deleteVideo(videoId),
-    onSuccess: () => {
+    onSuccess: (_data, videoId) => {
+      showVideos(videos.filter((v) => v.id !== videoId));
       onMessage({ kind: "success", text: t("admin.videoRemoved") });
       void refresh();
     },
@@ -304,6 +309,7 @@ function Videos({
         <Text style={styles.meta}>{formatDuration(total)}</Text>
       </View>
       <Text style={styles.meta}>{t("admin.videosHint")}</Text>
+      {message ? <Banner kind={message.kind}>{message.text}</Banner> : null}
       <View style={styles.companyCard}>
         {videos.map((v, i) =>
           editing === v.id ? (
