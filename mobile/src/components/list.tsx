@@ -165,6 +165,8 @@ export function PagedList<T extends { id: string }>({
   const items = query.data?.pages.flatMap((p) => p.items) ?? [];
   return (
     <FlatList
+      // Sekme ekranında liste durum çubuğunun altında başlar: kaydırılan içerik ve yenileme göstergesi saatin altına girmez
+      style={tab ? { marginTop: insets.top } : undefined}
       data={items}
       keyExtractor={(item) => item.id}
       renderItem={renderItem}
@@ -173,7 +175,7 @@ export function PagedList<T extends { id: string }>({
       contentContainerStyle={[
         styles.listContent,
         tab
-          ? { paddingTop: insets.top + spacing.lg, paddingBottom: TAB_BAR_SPACE + insets.bottom }
+          ? { paddingTop: spacing.lg, paddingBottom: TAB_BAR_SPACE + insets.bottom }
           : { paddingBottom: insets.bottom + spacing.lg },
       ]}
       showsVerticalScrollIndicator={false}

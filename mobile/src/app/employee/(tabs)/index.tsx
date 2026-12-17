@@ -35,10 +35,10 @@ export default function TrainingsScreen() {
 
   return (
     <FlatList
-      style={{ backgroundColor: colors.background }}
+      style={{ backgroundColor: colors.background, marginTop: insets.top }}
       data={trainings}
       keyExtractor={(v) => v.id}
-      contentContainerStyle={[styles.list, { paddingTop: insets.top + spacing.lg, paddingBottom: TAB_BAR_SPACE + insets.bottom }]}
+      contentContainerStyle={[styles.list, { paddingTop: spacing.lg, paddingBottom: TAB_BAR_SPACE + insets.bottom }]}
       showsVerticalScrollIndicator={false}
       ItemSeparatorComponent={() => <View style={{ height: spacing.md }} />}
       refreshControl={<RefreshControl {...pull} tintColor={colors.tint} />}

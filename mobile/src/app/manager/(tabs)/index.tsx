@@ -69,8 +69,8 @@ export default function ManagerHome() {
 
   return (
     <ScrollView
-      style={{ backgroundColor: colors.background }}
-      contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing.lg, paddingBottom: TAB_BAR_SPACE + insets.bottom }]}
+      style={{ backgroundColor: colors.background, marginTop: insets.top }}
+      contentContainerStyle={[styles.content, { paddingTop: spacing.lg, paddingBottom: TAB_BAR_SPACE + insets.bottom }]}
       showsVerticalScrollIndicator={false}
       refreshControl={
         <RefreshControl {...pull} tintColor={colors.tint} />

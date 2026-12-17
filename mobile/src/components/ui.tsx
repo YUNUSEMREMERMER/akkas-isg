@@ -41,12 +41,12 @@ export function Screen({
   children: ReactNode;
   scroll?: boolean;
   style?: ViewStyle;
-  /** Sekme ekranı: üst güvenli alan ve alttaki yüzen menü için boşluk bırakılır */
+  /** Sekme ekranı: içerik durum çubuğunun altında başlar, alttaki yüzen menü için boşluk bırakılır */
   tab?: boolean;
 }) {
   const styles = useStyles();
   const insets = useSafeAreaInsets();
-  const pad = tab ? { paddingTop: insets.top + spacing.lg, paddingBottom: TAB_BAR_SPACE + insets.bottom } : null;
+  const pad = tab ? { paddingTop: spacing.lg, paddingBottom: TAB_BAR_SPACE + insets.bottom } : null;
   const body = scroll ? (
     <ScrollView
       contentContainerStyle={[styles.screenContent, pad, style]}
@@ -59,7 +59,7 @@ export function Screen({
     <View style={[styles.screenContent, { flex: 1 }, pad, style]}>{children}</View>
   );
   return (
-    <SafeAreaView style={styles.safe} edges={tab ? ["left", "right"] : ["bottom", "left", "right"]}>
+    <SafeAreaView style={styles.safe} edges={tab ? ["top", "left", "right"] : ["bottom", "left", "right"]}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         {body}
       </KeyboardAvoidingView>

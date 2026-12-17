@@ -21,12 +21,12 @@ export default function MyCertificatesScreen() {
 
   return (
     <FlatList
-      style={{ backgroundColor: colors.background }}
+      style={{ backgroundColor: colors.background, marginTop: insets.top }}
       data={query.data.items}
       keyExtractor={(c) => c.id}
       contentContainerStyle={{
         paddingHorizontal: spacing.xl - 4,
-        paddingTop: insets.top + spacing.lg,
+        paddingTop: spacing.lg,
         paddingBottom: TAB_BAR_SPACE + insets.bottom,
         flexGrow: 1,
       }}
