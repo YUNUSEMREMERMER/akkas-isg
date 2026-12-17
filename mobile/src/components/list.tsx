@@ -18,6 +18,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button, TAB_BAR_SPACE, tapFeedback } from "@/components/ui";
 import { useI18n } from "@/i18n";
 import { font, fonts, makeStyles, radius, shadow, spacing, useTheme } from "@/theme";
+import { usePullRefresh } from "@/lib/usePullRefresh";
 
 export function SearchBar({ value, onChangeText, placeholder }: { value: string; onChangeText(v: string): void; placeholder: string }) {
   const { colors, scheme } = useTheme();
@@ -160,6 +161,7 @@ export function PagedList<T extends { id: string }>({
   const { colors } = useTheme();
   const styles = useStyles();
   const insets = useSafeAreaInsets();
+  const pull = usePullRefresh(query.refetch);
   const items = query.data?.pages.flatMap((p) => p.items) ?? [];
   return (
     <FlatList
@@ -178,11 +180,7 @@ export function PagedList<T extends { id: string }>({
       ItemSeparatorComponent={() => <View style={{ height: spacing.md }} />}
       keyboardShouldPersistTaps="handled"
       refreshControl={
-        <RefreshControl
-          refreshing={query.isRefetching && !query.isFetchingNextPage}
-          onRefresh={() => void query.refetch()}
-          tintColor={colors.tint}
-        />
+        <RefreshControl {...pull} tintColor={colors.tint} />
       }
       onEndReachedThreshold={0.4}
       onEndReached={() => {

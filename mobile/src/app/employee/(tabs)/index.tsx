@@ -14,6 +14,7 @@ import { formatDuration } from "@/lib/format";
 import { useI18n } from "@/i18n";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { font, fonts, makeStyles, radius, shadow, spacing, useTheme } from "@/theme";
+import { usePullRefresh } from "@/lib/usePullRefresh";
 
 export default function TrainingsScreen() {
   const { colors } = useTheme();
@@ -23,6 +24,7 @@ export default function TrainingsScreen() {
   const insets = useSafeAreaInsets();
   const query = useQuery({ queryKey: ["my", "trainings"], queryFn: myApi.trainings });
 
+  const pull = usePullRefresh(query.refetch);
   if (query.isPending) return <Loading />;
   if (query.isError) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />;
 
@@ -39,7 +41,7 @@ export default function TrainingsScreen() {
       contentContainerStyle={[styles.list, { paddingTop: insets.top + spacing.lg, paddingBottom: TAB_BAR_SPACE + insets.bottom }]}
       showsVerticalScrollIndicator={false}
       ItemSeparatorComponent={() => <View style={{ height: spacing.md }} />}
-      refreshControl={<RefreshControl refreshing={query.isRefetching} onRefresh={() => void query.refetch()} tintColor={colors.tint} />}
+      refreshControl={<RefreshControl {...pull} tintColor={colors.tint} />}
       ListHeaderComponent={
         <View style={styles.header}>
           <PageHeader

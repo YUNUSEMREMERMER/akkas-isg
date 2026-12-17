@@ -14,6 +14,7 @@ import { VideoCover } from "@/components/VideoCover";
 import { formatDate, formatDuration } from "@/lib/format";
 import { useI18n } from "@/i18n";
 import { font, fonts, makeStyles, radius, shadow, spacing, useTheme } from "@/theme";
+import { usePullRefresh } from "@/lib/usePullRefresh";
 
 /** Eğitim detayı: ilerleme, sertifika durumu ve sırayla izlenecek videolar. */
 export default function TrainingScreen() {
@@ -25,6 +26,7 @@ export default function TrainingScreen() {
   const [lockedNotice, setLockedNotice] = useState(false);
   const query = useQuery({ queryKey: ["my", "training", id], queryFn: () => myApi.training(id) });
 
+  const pull = usePullRefresh(query.refetch);
   if (query.isPending) return <Loading />;
   if (query.isError) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />;
 
@@ -36,7 +38,7 @@ export default function TrainingScreen() {
     <ScrollView
       contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.xxl }]}
       showsVerticalScrollIndicator={false}
-      refreshControl={<RefreshControl refreshing={query.isRefetching} onRefresh={() => void query.refetch()} tintColor={colors.tint} />}
+      refreshControl={<RefreshControl {...pull} tintColor={colors.tint} />}
     >
       <Stack.Screen options={{ title: tr.title }} />
       <VideoCover id={tr.id} coverUrl={tr.coverUrl} style={styles.cover} iconSize={40} />

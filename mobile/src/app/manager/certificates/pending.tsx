@@ -11,6 +11,7 @@ import { confirm } from "@/lib/confirm";
 import { formatDate } from "@/lib/format";
 import { useI18n } from "@/i18n";
 import { font, fonts, makeStyles, radius, spacing, useTheme } from "@/theme";
+import { usePullRefresh } from "@/lib/usePullRefresh";
 
 const keyOf = (p: { employee: { id: string }; training: { id: string } }) => `${p.employee.id}:${p.training.id}`;
 
@@ -77,6 +78,7 @@ export default function PendingCertificatesScreen() {
     if (ok) create.mutate(list);
   }
 
+  const pull = usePullRefresh(query.refetch);
   if (query.isPending) return <Loading />;
   if (query.isError) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />;
 
@@ -87,7 +89,7 @@ export default function PendingCertificatesScreen() {
         keyExtractor={keyOf}
         contentContainerStyle={styles.list}
         ItemSeparatorComponent={() => <View style={{ height: spacing.sm }} />}
-        refreshControl={<RefreshControl refreshing={query.isRefetching} onRefresh={() => void query.refetch()} tintColor={colors.tint} />}
+        refreshControl={<RefreshControl {...pull} tintColor={colors.tint} />}
         onEndReached={() => {
           if (query.hasNextPage && !query.isFetchingNextPage) void query.fetchNextPage();
         }}

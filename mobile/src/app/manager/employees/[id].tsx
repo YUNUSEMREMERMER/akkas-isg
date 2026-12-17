@@ -15,6 +15,7 @@ import { confirm } from "@/lib/confirm";
 import { formatDate, formatDateTime, formatDuration } from "@/lib/format";
 import { useI18n } from "@/i18n";
 import { font, fonts, makeStyles, radius, spacing, useTheme } from "@/theme";
+import { usePullRefresh } from "@/lib/usePullRefresh";
 
 type Message = { kind: "success" | "error"; text: string };
 
@@ -73,6 +74,7 @@ export default function EmployeeDetailScreen() {
     onError,
   });
 
+  const pull = usePullRefresh(query.refetch);
   if (query.isPending) return <Loading />;
   if (query.isError) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />;
 
@@ -89,7 +91,7 @@ export default function EmployeeDetailScreen() {
   return (
     <ScrollView
       contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.xxl }]}
-      refreshControl={<RefreshControl refreshing={query.isRefetching} onRefresh={() => void query.refetch()} tintColor={colors.tint} />}
+      refreshControl={<RefreshControl {...pull} tintColor={colors.tint} />}
     >
       <Stack.Screen options={{ title: fullName }} />
       {message ? <Banner kind={message.kind}>{message.text}</Banner> : null}

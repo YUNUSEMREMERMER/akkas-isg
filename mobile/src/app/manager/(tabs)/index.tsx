@@ -9,6 +9,7 @@ import { ErrorState } from "@/components/list";
 import { Avatar, HeroCard, IconBox, PageHeader, TAB_BAR_SPACE, tapFeedback, type IconName } from "@/components/ui";
 import { useI18n } from "@/i18n";
 import { font, fonts, makeStyles, radius, shadow, spacing, useTheme } from "@/theme";
+import { usePullRefresh } from "@/lib/usePullRefresh";
 
 function StatCard({
   label,
@@ -55,6 +56,7 @@ export default function ManagerHome() {
   const { t } = useI18n();
   const insets = useSafeAreaInsets();
   const summary = useQuery({ queryKey: ["company", "summary"], queryFn: companyApi.summary });
+  const pull = usePullRefresh(summary.refetch);
   const s = summary.data;
   const company = user?.company;
   const fullName = user ? `${user.firstName} ${user.lastName}` : "";
@@ -71,7 +73,7 @@ export default function ManagerHome() {
       contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing.lg, paddingBottom: TAB_BAR_SPACE + insets.bottom }]}
       showsVerticalScrollIndicator={false}
       refreshControl={
-        <RefreshControl refreshing={summary.isRefetching} onRefresh={() => void summary.refetch()} tintColor={colors.tint} />
+        <RefreshControl {...pull} tintColor={colors.tint} />
       }
     >
       <PageHeader

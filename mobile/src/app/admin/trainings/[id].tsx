@@ -14,6 +14,7 @@ import { formatDate, formatDuration } from "@/lib/format";
 import { prepareCoverImage } from "@/lib/image";
 import { t as translate, useI18n } from "@/i18n";
 import { font, fonts, makeStyles, radius, spacing, useTheme } from "@/theme";
+import { usePullRefresh } from "@/lib/usePullRefresh";
 
 type Message = { kind: "success" | "error"; text: string };
 const errorText = (err: unknown) => (err instanceof ApiError ? err.message : translate("common.unexpectedError"));
@@ -79,6 +80,7 @@ export default function AdminTrainingDetailScreen() {
     onError,
   });
 
+  const pull = usePullRefresh(query.refetch);
   if (query.isPending) return <Loading />;
   if (query.isError || !video) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />;
   const detail = query.data;
@@ -133,7 +135,7 @@ export default function AdminTrainingDetailScreen() {
       <ScrollView
         contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.xxl }]}
         keyboardShouldPersistTaps="handled"
-        refreshControl={<RefreshControl refreshing={query.isRefetching} onRefresh={() => void query.refetch()} tintColor={colors.tint} />}
+        refreshControl={<RefreshControl {...pull} tintColor={colors.tint} />}
       >
         {message ? <Banner kind={message.kind}>{message.text}</Banner> : null}
 

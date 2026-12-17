@@ -8,12 +8,14 @@ import { IconBox, PageHeader, TAB_BAR_SPACE } from "@/components/ui";
 import { formatDate } from "@/lib/format";
 import { useI18n } from "@/i18n";
 import { spacing, useTheme } from "@/theme";
+import { usePullRefresh } from "@/lib/usePullRefresh";
 
 export default function MyCertificatesScreen() {
   const { colors } = useTheme();
   const { t } = useI18n();
   const insets = useSafeAreaInsets();
   const query = useQuery({ queryKey: ["my", "certificates"], queryFn: myApi.certificates });
+  const pull = usePullRefresh(query.refetch);
   if (query.isPending) return <Loading />;
   if (query.isError) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />;
 
@@ -35,7 +37,7 @@ export default function MyCertificatesScreen() {
         </View>
       }
       ItemSeparatorComponent={() => <View style={{ height: spacing.md }} />}
-      refreshControl={<RefreshControl refreshing={query.isRefetching} onRefresh={() => void query.refetch()} tintColor={colors.tint} />}
+      refreshControl={<RefreshControl {...pull} tintColor={colors.tint} />}
       renderItem={({ item }) => (
         <ListRow
           leading={<IconBox name="ribbon-outline" tone="success" size={44} />}
