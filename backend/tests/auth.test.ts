@@ -64,6 +64,7 @@ describe("POST /auth/login", () => {
     const ok = await login("mehmet", password);
     expect(ok.status).toBe(403);
     expect(ok.body.error.code).toBe("ACCOUNT_PENDING");
+    expect(ok.body.error.details).toEqual({ manager: null }); // firmanın aktif yetkilisi yok
 
     const wrong = await login("mehmet", "Yanlis1234");
     expect(wrong.body.error.code).toBe("INVALID_CREDENTIALS");
@@ -107,6 +108,26 @@ describe("GET /auth/me ve kimlik doğrulama", () => {
     const res = await request(app).get("/api/v1/auth/me").set("authorization", `Bearer ${accessToken}`);
     expect(res.status).toBe(200);
     expect(res.body.user).toMatchObject({ username: "admin", role: "ADMIN", company: null });
+  });
+
+  it("çalışan, firmasının aktif yetkilisinin adını görür; onay bekleyen çalışana yetkilinin adı söylenir", async () => {
+    const company = await createCompany();
+    await createUser({ role: Role.COMPANY_MANAGER, username: "eski", firstName: "Eski", lastName: "Yetkili", status: UserStatus.PASSIVE, companyId: company.id });
+    await createUser({ role: Role.COMPANY_MANAGER, username: "yetkili", firstName: "Ayşe", lastName: "Kaya", companyId: company.id });
+    const { password } = await createUser({ role: Role.EMPLOYEE, username: "ali", companyId: company.id });
+    const { password: pendingPassword } = await createUser({
+      role: Role.EMPLOYEE, username: "veli", status: UserStatus.PENDING, companyId: company.id,
+    });
+
+    const signedIn = await login("ali", password);
+    expect(signedIn.body.user.company).toEqual({
+      id: company.id, code: company.code, name: company.name, manager: { firstName: "Ayşe", lastName: "Kaya" },
+    });
+    const me = await request(app).get("/api/v1/auth/me").set("authorization", `Bearer ${signedIn.body.accessToken}`);
+    expect(me.body.user.company.manager).toEqual({ firstName: "Ayşe", lastName: "Kaya" });
+
+    const pending = await login("veli", pendingPassword);
+    expect(pending.body.error.details).toEqual({ manager: { firstName: "Ayşe", lastName: "Kaya" } });
   });
 
   it("sahte veya bozuk token reddedilir", async () => {

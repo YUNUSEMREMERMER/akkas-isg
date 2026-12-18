@@ -9,6 +9,12 @@ export interface Company {
   name: string;
 }
 
+/** Firmanın aktif yetkilisi (çalışan yetkilisinin adını görür) */
+export interface ManagerName {
+  firstName: string;
+  lastName: string;
+}
+
 export interface User {
   id: string;
   role: Role;
@@ -17,7 +23,7 @@ export interface User {
   lastName: string;
   status: UserStatus;
   mustChangePassword: boolean;
-  company: Company | null;
+  company: (Company & { manager: ManagerName | null }) | null;
 }
 
 export interface AuthResult {

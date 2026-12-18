@@ -2,7 +2,7 @@ import { prisma } from "../../lib/prisma.js";
 import { hashPassword, verifyPassword } from "../../lib/password.js";
 import { normalizeUsername } from "../../lib/username.js";
 import { generateRefreshToken, hashRefreshToken, signAccessToken } from "../../lib/tokens.js";
-import { ConflictError, ForbiddenError, NotFoundError, UnauthorizedError, ValidationError } from "../../lib/errors.js";
+import { AppError, ConflictError, ForbiddenError, NotFoundError, UnauthorizedError, ValidationError } from "../../lib/errors.js";
 import { Role, UserStatus } from "../../generated/prisma/enums.js";
 import type { Prisma } from "../../generated/prisma/client.js";
 
@@ -10,6 +10,13 @@ import type { Prisma } from "../../generated/prisma/client.js";
 // kullanıcı adının var olup olmadığı anlaşılamaz.
 let dummyHash: Promise<string> | undefined;
 const getDummyHash = () => (dummyHash ??= hashPassword("dummy-password-1"));
+
+/** Firmanın aktif yetkilisi (firmada en fazla bir tane olur): çalışan, yetkilisinin adını görür. */
+const managerSelect = {
+  where: { role: Role.COMPANY_MANAGER, status: UserStatus.ACTIVE },
+  select: { firstName: true, lastName: true },
+  take: 1,
+} satisfies Prisma.Company$usersArgs;
 
 const userSelect = {
   id: true,
@@ -19,10 +26,19 @@ const userSelect = {
   lastName: true,
   status: true,
   mustChangePassword: true,
-  company: { select: { id: true, code: true, name: true } },
+  company: { select: { id: true, code: true, name: true, users: managerSelect } },
 } satisfies Prisma.UserSelect;
 
-type UserView = Prisma.UserGetPayload<{ select: typeof userSelect }>;
+type UserRow = Prisma.UserGetPayload<{ select: typeof userSelect }>;
+
+/** company.users yerine company.manager: { firstName, lastName } | null */
+function presentUser({ company, ...user }: UserRow) {
+  if (!company) return { ...user, company: null };
+  const { users, ...rest } = company;
+  return { ...user, company: { ...rest, manager: users[0] ?? null } };
+}
+
+type UserView = ReturnType<typeof presentUser>;
 
 export interface AuthResult {
   accessToken: string;
@@ -31,9 +47,10 @@ export interface AuthResult {
 }
 
 async function issueTokens(
-  user: UserView,
+  row: UserRow,
   db: Prisma.TransactionClient | typeof prisma = prisma,
 ): Promise<AuthResult> {
+  const user = presentUser(row);
   const refresh = generateRefreshToken();
   await db.refreshToken.create({
     data: { userId: user.id, tokenHash: refresh.tokenHash, expiresAt: refresh.expiresAt },
@@ -45,9 +62,10 @@ async function issueTokens(
   };
 }
 
-function assertCanSignIn(status: UserStatus) {
+function assertCanSignIn(status: UserStatus, manager: { firstName: string; lastName: string } | null = null) {
   if (status === UserStatus.PENDING) {
-    throw new ForbiddenError("ACCOUNT_PENDING", "Hesabınız firma yetkilisinin onayını bekliyor.");
+    // Onay bekleme ekranı, onayı bekleyen yetkilinin adını gösterir
+    throw new AppError(403, "ACCOUNT_PENDING", "Hesabınız firma yetkilisinin onayını bekliyor.", { manager });
   }
   if (status === UserStatus.PASSIVE) {
     throw new ForbiddenError("ACCOUNT_PASSIVE", "Hesabınız pasif durumda. Yöneticinize başvurun.");
@@ -65,7 +83,7 @@ export async function login(username: string, password: string): Promise<AuthRes
     throw new UnauthorizedError("INVALID_CREDENTIALS", "Kullanıcı adı veya şifre hatalı.");
   }
   // Hesap durumu yalnızca şifre doğruysa söylenir
-  assertCanSignIn(found.status);
+  assertCanSignIn(found.status, found.company?.users[0] ?? null);
 
   const { passwordHash: _omit, ...user } = found;
   await prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
@@ -123,7 +141,7 @@ export async function registerEmployee(input: {
       code: input.companyCode,
       users: { some: { role: Role.COMPANY_MANAGER, status: UserStatus.ACTIVE } },
     },
-    select: { id: true },
+    select: { id: true, users: managerSelect },
   });
   if (!company) {
     throw new ValidationError(
@@ -152,7 +170,11 @@ export async function registerEmployee(input: {
       throw err.code === "P2002" ? usernameTaken() : err;
     });
 
-  return { user, message: "Kaydınız alındı. Firma yetkiliniz onayladıktan sonra giriş yapabilirsiniz." };
+  return {
+    user,
+    manager: company.users[0] ?? null,
+    message: "Kaydınız alındı. Firma yetkiliniz onayladıktan sonra giriş yapabilirsiniz.",
+  };
 }
 
 const usernameTaken = () =>
@@ -172,7 +194,7 @@ export async function revokeAllSessions(userId: string, db: Prisma.TransactionCl
 export async function getMe(userId: string): Promise<UserView> {
   const user = await prisma.user.findUnique({ where: { id: userId }, select: userSelect });
   if (!user) throw new NotFoundError("Kullanıcı bulunamadı.");
-  return user;
+  return presentUser(user);
 }
 
 /**

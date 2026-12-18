@@ -8,7 +8,7 @@ import { font, fonts, useTheme } from "@/theme";
 /** Kayıttan sonra veya onay bekleyen hesapla giriş denenince gösterilir. */
 export default function PendingScreen() {
   const { colors } = useTheme();
-  const { registered } = useLocalSearchParams<{ registered?: string }>();
+  const { registered, manager } = useLocalSearchParams<{ registered?: string; manager?: string }>();
   const { t } = useI18n();
   return (
     <Centered>
@@ -17,7 +17,7 @@ export default function PendingScreen() {
         {registered ? t("auth.registered") : t("auth.awaitingApproval")}
       </Text>
       <Text style={{ fontFamily: fonts.regular, fontSize: font.md, color: colors.textMuted, textAlign: "center", lineHeight: 22 }}>
-        {t("auth.pendingText")}
+        {manager ? t("auth.pendingTextManager", { name: manager }) : t("auth.pendingText")}
       </Text>
       <Button title={t("auth.backToLogin")} onPress={() => router.dismissTo("/login")} />
     </Centered>

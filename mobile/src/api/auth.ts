@@ -1,12 +1,17 @@
 import { request } from "./client";
-import type { AuthResult, User } from "./types";
+import type { AuthResult, ManagerName, User } from "./types";
 
 export const authApi = {
   login: (username: string, password: string) =>
     request<AuthResult>("/auth/login", { method: "POST", body: { username, password }, auth: false }),
 
   register: (input: { companyCode: string; username: string; firstName: string; lastName: string; password: string }) =>
-    request<{ user: Pick<User, "username" | "firstName" | "lastName" | "status">; message: string }>("/auth/register", {
+    request<{
+      user: Pick<User, "username" | "firstName" | "lastName" | "status">;
+      /** Kaydı onaylayacak yetkili */
+      manager: ManagerName | null;
+      message: string;
+    }>("/auth/register", {
       method: "POST",
       body: input,
       auth: false,

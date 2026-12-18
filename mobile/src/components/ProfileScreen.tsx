@@ -52,6 +52,13 @@ export function ProfileScreen() {
           <Text style={styles.section}>{t("profile.companyInfo")}</Text>
           <Row icon="business-outline" label={t("common.companyName")} value={user.company.name} />
           <Row icon="key-outline" label={t("common.companyCode")} value={user.company.code} />
+          {user.role === "EMPLOYEE" && user.company.manager ? (
+            <Row
+              icon="person-outline"
+              label={t("profile.companyManager")}
+              value={`${user.company.manager.firstName} ${user.company.manager.lastName}`}
+            />
+          ) : null}
         </Card>
       ) : null}
 

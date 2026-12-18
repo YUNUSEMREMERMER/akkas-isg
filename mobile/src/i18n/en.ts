@@ -112,6 +112,7 @@ export const en: Messages = {
     registered: "Registration received",
     awaitingApproval: "Your account is awaiting approval",
     pendingText: "Once your company manager approves your registration, you can sign in with your username and password.",
+    pendingTextManager: "Once your company manager {name} approves your registration, you can sign in with your username and password.",
     backToLogin: "Back to Sign In",
     setPasswordTitle: "Set New Password",
     setPasswordIntro: "For your security, replace the temporary password you were given with a new password of your own.",
@@ -127,6 +128,7 @@ export const en: Messages = {
 
   profile: {
     companyInfo: "Company Information",
+    companyManager: "Your company manager",
     changePassword: "Change Password",
     signOut: "Sign Out",
   },
@@ -319,6 +321,7 @@ export const en: Messages = {
       "You must watch at least 95% of the video. Skipping ahead is disabled; you can rewind, close the app and continue later where you left off.",
     certificateReady: "Your certificate is ready",
     certificateAwaiting: "Waiting for your manager to create the certificate",
+    certificateAwaitingFrom: "Waiting for your manager {name} to create the certificate",
     videos: "Videos",
     startTraining: "Start training",
     continueTraining: "Continue",

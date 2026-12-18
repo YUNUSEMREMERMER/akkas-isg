@@ -19,6 +19,8 @@ interface UserOptions {
   status?: UserStatus;
   mustChangePassword?: boolean;
   companyId?: string | null;
+  firstName?: string;
+  lastName?: string;
 }
 
 export async function createUser(opts: UserOptions = {}) {
@@ -27,8 +29,8 @@ export async function createUser(opts: UserOptions = {}) {
     data: {
       role: opts.role ?? Role.ADMIN,
       username: opts.username ?? "admin",
-      firstName: "Test",
-      lastName: "Kullanıcı",
+      firstName: opts.firstName ?? "Test",
+      lastName: opts.lastName ?? "Kullanıcı",
       passwordHash: await hashPassword(password),
       status: opts.status ?? UserStatus.ACTIVE,
       mustChangePassword: opts.mustChangePassword ?? false,

@@ -42,7 +42,8 @@ export default function LoginScreen() {
       router.replace("/");
     } catch (err) {
       if (err instanceof ApiError && err.code === "ACCOUNT_PENDING") {
-        router.push("/pending");
+        const manager = (err.details as { manager?: { firstName: string; lastName: string } | null } | undefined)?.manager;
+        router.push({ pathname: "/pending", params: manager ? { manager: `${manager.firstName} ${manager.lastName}` } : {} });
       } else if (err instanceof ApiError) {
         setErrors(err.fieldErrors);
         setFormError(err.message);

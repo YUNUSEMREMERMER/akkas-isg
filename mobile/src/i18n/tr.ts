@@ -114,6 +114,7 @@ export const tr = {
     registered: "Kaydınız alındı",
     awaitingApproval: "Hesabınız onay bekliyor",
     pendingText: "Firma yetkiliniz kaydınızı onayladıktan sonra kullanıcı adınız ve şifrenizle giriş yapabilirsiniz.",
+    pendingTextManager: "Firma yetkiliniz {name} kaydınızı onayladıktan sonra kullanıcı adınız ve şifrenizle giriş yapabilirsiniz.",
     backToLogin: "Giriş Ekranına Dön",
     setPasswordTitle: "Yeni Şifre Belirle",
     setPasswordIntro:
@@ -130,6 +131,7 @@ export const tr = {
 
   profile: {
     companyInfo: "Firma Bilgileri",
+    companyManager: "Firma yetkiliniz",
     changePassword: "Şifre Değiştir",
     signOut: "Çıkış Yap",
   },
@@ -330,6 +332,7 @@ export const tr = {
       "Videonun en az %95'ini izlemelisiniz. İleri sarma kapalıdır; geri sarabilir, uygulamayı kapatıp daha sonra kaldığınız yerden devam edebilirsiniz.",
     certificateReady: "Sertifikanız hazır",
     certificateAwaiting: "Yöneticinizin sertifika oluşturması bekleniyor",
+    certificateAwaitingFrom: "Sertifikanız firma yetkiliniz {name} tarafından oluşturulacak",
     videos: "Videolar",
     startTraining: "Eğitime başla",
     continueTraining: "Devam et",

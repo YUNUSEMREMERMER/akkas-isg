@@ -120,7 +120,7 @@ Kurallar:
 - Kullanıcı adı tüm sistemde benzersiz ve büyük/küçük harf duyarsızdır. `İ`, `I` ve `ı` aynı kabul edilir, böylece Türkçe/İngilizce klavye farkı girişi engellemez.
 - Şifre en az 8 karakter olur, harf ve rakam içerir.
 - Giriş denemesi sınırında yalnızca **başarısız** denemeler sayılır; başarılı girişler hak eksiltmez. Aynı IP'den aynı kullanıcı adına 15 dakikada 10 hatalı denemeden sonra o hesap için denemeler durur; diğer çalışanlar etkilenmez. Aynı IP'den toplam 100 hatalı denemeden sonra o IP'den tüm denemeler durur. Fabrikadaki çalışanlar aynı internet bağlantısını kullanabildiği için bu sınır yüksek tutulmuştur. Sınır aşılınca `429 TOO_MANY_ATTEMPTS` döner. Sayaçlar sunucu belleğindedir, sunucu yeniden başlatılınca sıfırlanır.
-- Hesap durumu yalnızca şifre doğruysa söylenir: onay bekleyen çalışana `ACCOUNT_PENDING`, pasif kullanıcıya `ACCOUNT_PASSIVE` döner.
+- Hesap durumu yalnızca şifre doğruysa söylenir: onay bekleyen çalışana `ACCOUNT_PENDING` (`details.manager`: onayı verecek yetkilinin adı), pasif kullanıcıya `ACCOUNT_PASSIVE` döner.
 - `mustChangePassword` açıksa yalnızca `/auth/me`, `/auth/change-password` ve `/auth/logout` çalışır; diğer korumalı işlemler `PASSWORD_CHANGE_REQUIRED` döner.
 - Kullanıcının durumu her istekte veritabanından okunur; pasife alınan kullanıcı anında engellenir.
 - Yenileme anahtarları veritabanında hash'li tutulur ve her kullanımda yenilenir. İptal edilmiş bir anahtar tekrar kullanılırsa kullanıcının tüm oturumları kapatılır.
@@ -130,7 +130,7 @@ Kurallar:
 
 | Yöntem | Yol | Açıklama |
 | --- | --- | --- |
-| `POST` | `/auth/register` | `{ companyCode, username, firstName, lastName, password }` → 201, hesap `PENDING` |
+| `POST` | `/auth/register` | `{ companyCode, username, firstName, lastName, password }` → 201, hesap `PENDING`; yanıttaki `manager` onayı verecek yetkilinin adıdır |
 
 - Firma kodu, sistemde **aktif yetkilisi olan** bir firmaya ait olmalıdır; değilse `400` ve `companyCode` alan hatası döner.
 - Firma kodları boşlukları alınıp büyük harfe çevrilerek saklanır (`f-001` ile `F-001` aynıdır).
@@ -147,7 +147,7 @@ Kurallar:
 | `PATCH` | `/admin/managers/:id/status` | `{ status: "ACTIVE" \| "PASSIVE" }` |
 
 - Firma bilgileri **firma kodu** ve **firma unvanından** oluşur; ikisini de admin, yetkili oluştururken girer. Firma kodu sistemde yoksa firma kaydı girilen unvanla açılır. Kod varsa (ör. yetkili değişiminde) firmanın unvanı girilen unvanla güncellenir. Unvan sertifikalara basılır; daha önce verilmiş sertifikalardaki unvan değişmez.
-- Firma yetkilisi ve çalışan, firmalarının kodunu ve unvanını `GET /auth/me` yanıtındaki `company` alanından görür.
+- Firma yetkilisi ve çalışan, firmalarının kodunu ve unvanını `GET /auth/me` yanıtındaki `company` alanından görür. `company.manager` firmanın aktif yetkilisinin adıdır (`{ firstName, lastName }`, yoksa `null`); çalışan uygulamada yetkilisinin adını buradan görür.
 - Her firmada en fazla **bir aktif yetkili** olur (`COMPANY_HAS_MANAGER`). Yetkili değişince eski hesap pasife alınır, sonra yenisi oluşturulur. Kural eşzamanlı isteklerde de veritabanı kilidiyle korunur.
 - Şifre boş bırakılırsa sistem 10 karakterlik geçici şifre üretir ve **yalnızca o yanıtta bir kez** döner. Admin şifreyi kendisi girdiyse yanıtta şifre dönmez.
 - Yeni yetkili ve şifresi sıfırlanan kullanıcı ilk girişte şifresini değiştirmek zorundadır. Sıfırlama ve pasife alma tüm oturumları kapatır.

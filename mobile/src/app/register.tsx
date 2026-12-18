@@ -37,8 +37,11 @@ export default function RegisterScreen() {
     setLoading(true);
     try {
       const { passwordConfirm: _confirm, ...input } = form;
-      await authApi.register(input);
-      router.replace({ pathname: "/pending", params: { registered: "1" } });
+      const { manager } = await authApi.register(input);
+      router.replace({
+        pathname: "/pending",
+        params: { registered: "1", ...(manager && { manager: `${manager.firstName} ${manager.lastName}` }) },
+      });
     } catch (err) {
       if (err instanceof ApiError) {
         setErrors(err.fieldErrors);

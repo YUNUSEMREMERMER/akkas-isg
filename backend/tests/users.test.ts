@@ -184,6 +184,7 @@ describe("Çalışan kaydı", () => {
     expect(res.status).toBe(201);
     expect(res.body.user).toEqual({ username: "ali.veli", firstName: "Ali", lastName: "Veli", status: "PENDING" });
     expect(res.body.message).toContain("onayladıktan sonra");
+    expect(res.body.manager).toEqual({ firstName: "Test", lastName: "Kullanıcı" }); // onay bekleme ekranında gösterilir
 
     const login = await request(app).post("/api/v1/auth/login").send({ username: "ali.veli", password: "Sifre1234" });
     expect(login.status).toBe(403);
