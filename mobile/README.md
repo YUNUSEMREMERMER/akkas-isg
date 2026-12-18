@@ -108,6 +108,16 @@ npm run build:android    # emülatör açıkken derleyip kurar
 
 **Kontrol listesi:** ana ekrandaki simge ve adı, açılış ekranı (koyu yeşil, ortada A), ardından logo ve telif yazılı ekran, giriş ekranına geçiş; Android'de uzun basınca simge şekli ve Ayarlar > Duvar kâğıdı ve stil'de tema simgesi.
 
+## Canlı sunucuya bağlanan APK
+
+Canlı backend: `https://akkas-isg.213-32-21-117.sslip.io` (kurulum: `backend/deploy/README.md`).
+
+1. `mobile/.env.local` → `EXPO_PUBLIC_API_URL=https://akkas-isg.213-32-21-117.sslip.io`
+2. `cd mobile && npm run apk:release`
+3. Çıktı: `android/app/build/outputs/apk/release/app-release.apk`
+
+Bu derlemede şifresiz `http` izni yoktur; uygulama yalnızca HTTPS sunucuya bağlanır. APK test anahtarıyla imzalanır: ekibe dağıtmak için uygundur, Google Play'e yüklenemez (mağaza yayını ayrı bir adımdır).
+
 ## Test APK'sı (gerçek Android telefonlar)
 
 Ekibe dağıtmak ve gerçek telefonlarda denemek için. Uygulama aynı Wi-Fi'deki Mac'te çalışan backend'e bağlanır.

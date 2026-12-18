@@ -1,0 +1,10 @@
+node_modules
+dist
+coverage
+storage
+tests
+src/generated
+.env
+.env.*
+*.log
+deploy

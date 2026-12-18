@@ -21,7 +21,8 @@ export function createApp() {
   // Mobil uygulama CORS'a tabi değildir; liste yalnızca ileride eklenecek web istemcileri içindir
   app.use(cors({ origin: env.CORS_ORIGINS.length ? env.CORS_ORIGINS : false }));
   app.use(express.json({ limit: "100kb" }));
-  app.use(pinoHttp({ logger, autoLogging: env.NODE_ENV !== "test" }));
+  // Sağlık kontrolü (Docker her 15 sn'de bir sorar) kayıtları doldurmasın
+  app.use(pinoHttp({ logger, autoLogging: env.NODE_ENV !== "test" && { ignore: (req) => req.url === "/health" } }));
 
   app.get("/health", async (_req, res) => {
     try {

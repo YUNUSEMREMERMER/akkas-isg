@@ -1,0 +1,62 @@
+# AKKAŞ İSG canlı ortamı: API + PostgreSQL.
+# Elle değil deploy.sh ile kullanılır; ayrıntılar: backend/deploy/README.md
+#
+# - API sunucuda port açmaz; ortak vekil (shared-reverse-proxy) ona akkas-isg-network ağı üzerinden ulaşır.
+# - Veritabanı yalnızca iç ağdadır (akkas-isg-internal); dışarıdan ve diğer projelerden erişilemez.
+# - restart: unless-stopped → çökerse veya sunucu yeniden başlarsa kendiliğinden ayağa kalkar.
+name: akkas-isg
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: akkas-isg-postgres
+    restart: unless-stopped
+    env_file: ${AKKAS_DATA_DIR:-/home/debian/akkas-isg-data}/env.production
+    volumes:
+      - akkas-isg-pgdata:/var/lib/postgresql/data
+    networks:
+      - internal
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    mem_limit: 512m
+    logging: *logging
+
+  api:
+    image: akkas-isg-api:current
+    container_name: akkas-isg-api
+    restart: unless-stopped
+    env_file: ${AKKAS_DATA_DIR:-/home/debian/akkas-isg-data}/env.production
+    environment:
+      STORAGE_DIR: /data/storage
+    volumes:
+      - ${AKKAS_DATA_DIR:-/home/debian/akkas-isg-data}/storage:/data/storage
+      # Sunucuya kopyalanan videolar buradan eklenir (salt okunur)
+      - ${AKKAS_DATA_DIR:-/home/debian/akkas-isg-data}/incoming:/incoming:ro
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - internal
+      - proxy
+    mem_limit: 768m
+    logging: *logging
+
+volumes:
+  akkas-isg-pgdata:
+    name: akkas-isg-pgdata
+
+networks:
+  internal:
+    name: akkas-isg-internal
+  proxy:
+    external: true
+    name: akkas-isg-network
