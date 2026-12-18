@@ -140,14 +140,14 @@ scp debian@213.32.21.117:akkas-isg-data/backups/db-*.dump .
 ```bash
 ssh-keygen -t ed25519 -N "" -C "github-actions-akkas-isg" -f ~/.ssh/akkas_isg_deploy
 echo "command=\"/home/debian/akkas-isg/backend/deploy/deploy.sh\",no-port-forwarding,no-agent-forwarding,no-X11-forwarding,no-pty $(cat ~/.ssh/akkas_isg_deploy.pub)" >> ~/.ssh/authorized_keys
-cat ~/.ssh/akkas_isg_deploy   # gizli anahtar: GitHub'a eklenecek
+base64 -w0 ~/.ssh/akkas_isg_deploy; echo   # gizli anahtar, tek satır: GitHub'a eklenecek
 ```
 
 **GitHub'da:** Depo → Settings → Secrets and variables → Actions → New repository secret ile üç değer ekleyin.
 
 | Ad | Değer |
 | --- | --- |
-| `DEPLOY_SSH_KEY` | `cat ~/.ssh/akkas_isg_deploy` çıktısının tamamı (BEGIN/END satırları dahil) |
+| `DEPLOY_SSH_KEY` | `base64 -w0 ~/.ssh/akkas_isg_deploy` çıktısındaki tek satır |
 | `DEPLOY_HOST` | `213.32.21.117` |
 | `DEPLOY_KNOWN_HOSTS` | Mac'te çalıştırılan `ssh-keyscan -t ed25519 213.32.21.117` çıktısı |
 

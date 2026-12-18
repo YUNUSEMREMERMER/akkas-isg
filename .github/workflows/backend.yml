@@ -68,7 +68,16 @@ jobs:
           fi
           install -m 700 -d ~/.ssh
           printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
-          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          # Anahtar düz metin (BEGIN/END satırlarıyla) ya da tek satır base64 olarak verilebilir
+          if printf '%s' "$SSH_KEY" | grep -q "BEGIN OPENSSH PRIVATE KEY"; then
+            printf '%s\n' "$SSH_KEY" | tr -d '\r' | sed 's/^[[:space:]]*//' > ~/.ssh/deploy_key
+          else
+            printf '%s' "$SSH_KEY" | tr -d '\r\n ' | base64 -d > ~/.ssh/deploy_key
+          fi
           chmod 600 ~/.ssh/deploy_key
+          if ! ssh-keygen -y -f ~/.ssh/deploy_key > /dev/null; then
+            echo "::error::DEPLOY_SSH_KEY okunamadı. Sunucuda 'base64 -w0 ~/.ssh/akkas_isg_deploy' çıktısını tek satır olarak ekleyin."
+            exit 1
+          fi
           # Sunucudaki anahtar yalnızca deploy.sh'ı çalıştırabilir (authorized_keys'te command= ile sınırlı)
           ssh -i ~/.ssh/deploy_key -o BatchMode=yes "debian@$HOST" deploy
