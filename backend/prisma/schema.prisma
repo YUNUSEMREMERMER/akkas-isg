@@ -5,6 +5,8 @@ generator client {
   provider     = "prisma-client"
   output       = "../src/generated/prisma"
   moduleFormat = "esm"
+  // Derlenmiş kodda içe aktarmalar .js olmalı; tsconfig'e bakılarak tahmin edilmesin (Docker kurulumunda tsconfig henüz yoktur)
+  importFileExtension = "js"
 }
 
 datasource db {
