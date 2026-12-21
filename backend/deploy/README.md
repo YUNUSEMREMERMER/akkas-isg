@@ -18,8 +18,18 @@ AKKAŞ İSG backend'i sunucuda diğer projelerle yan yana, onlara dokunmadan ça
 | --- | --- |
 | `/home/debian/akkas-isg` | GitHub'daki kodun klonu (yalnızca yayın içindir, elle değiştirilmez) |
 | `/home/debian/akkas-isg-data/env.production` | Gizli ayarlar (yalnızca sahibi okuyabilir, git dışında) |
-| `/home/debian/akkas-isg-data/storage` | Videolar, kapaklar, sertifika PDF'leri |
-| `/home/debian/akkas-isg-data/incoming` | Eklenecek videoların kopyalandığı klasör |
+| `/home/debian/akkas-isg-data/storage` | Kapaklar, sertifika PDF'leri |
+| `/data/akkas-isg/videos` | Videolar (ek 100 GB disk) |
+| `/data/akkas-isg/incoming` | Eklenecek videoların kopyalandığı klasör (ek disk) |
+
+**Ek disk (`/data`):** Diğer projelerle ortaktır (ör. `kokpit-demo`). Bu projeye ait olan yalnızca `/data/akkas-isg` klasörüdür; diğer klasörlere dokunulmaz. Klasör bir kez açılır:
+
+```bash
+sudo mkdir -p /data/akkas-isg/videos /data/akkas-isg/incoming
+sudo chown -R debian:debian /data/akkas-isg
+```
+
+Disk bir gün bağlanmazsa (fstab'da `nofail`), API başlamaz ve yayın "Video klasörü bulunamadı" diyerek durur; videolar ana diske yanlışlıkla yazılmaz.
 | `/home/debian/akkas-isg-data/backups` | Gece yedekleri |
 | `/home/debian/akkas-isg-data/deploy.log` | Güncelleme kayıtları |
 
@@ -173,7 +183,7 @@ docker ps --format "table {{.Names}}\t{{.Status}}" | grep -v akkas-isg | head -4
 **Video ve eğitim ekleme.** Videoyu bilgisayarınızdan sunucuya kopyalayın:
 
 ```bash
-rsync -P yangin-1.mp4 kapak.jpg debian@213.32.21.117:akkas-isg-data/incoming/
+rsync -P yangin-1.mp4 kapak.jpg debian@213.32.21.117:/data/akkas-isg/incoming/
 ```
 
 Sonra sunucuda:
@@ -182,7 +192,7 @@ Sonra sunucuda:
 docker exec akkas-isg-api npm run -s add-training -- --title "Yangın Güvenliği" --cover /incoming/kapak.jpg --passive
 docker exec akkas-isg-api npm run -s add-video -- --training <id> --file /incoming/yangin-1.mp4 --title "Yangının sınıfları"
 docker exec akkas-isg-api npm run -s list-trainings
-rm ~/akkas-isg-data/incoming/*   # eklenen dosyalar storage'a kopyalandı
+rm /data/akkas-isg/incoming/*   # eklenen dosyalar videolar klasörüne kopyalandı
 ```
 
 **Ek admin açma.** Admin sayısında sınır yoktur. Admin hesapları uygulamadan açılmaz; sunucudan açılır. Şifre ekranda görünmez ve komut geçmişine yazılmaz:
@@ -209,7 +219,7 @@ docker exec akkas-isg-staging-api npm run -s reset-admin-password -- ilhan  # te
 docker ps --filter name=akkas-isg
 docker logs --tail 100 akkas-isg-api
 tail -50 ~/akkas-isg-data/deploy.log
-du -sh ~/akkas-isg-data/storage/videos; df -h /
+du -sh /data/akkas-isg/videos; df -h / /data
 ```
 
 **Elle güncelleme ve geri dönüş:**
@@ -222,7 +232,7 @@ docker tag akkas-isg-api:previous akkas-isg-api:current \
 
 Geri dönüş yalnızca uygulamayı eski sürüme alır; veritabanı geçişleri geri alınmaz. Bu yüzden geçişler her zaman yalnızca ekleme yapacak şekilde yazılır.
 
-**Disk:** Sunucudaki boş alan tüm projelerce paylaşılır. Videolar büyüdükçe `du -sh ~/akkas-isg-data/storage/videos` ile takip edin. Videoları Cloudflare R2'ye taşımak (ücretsiz katman 10 GB, izleme trafiği ücretsiz) ayrı bir geliştirme olarak planlanmıştır.
+**Disk:** Videolar ek diskte (`/data`, 100 GB) tutulur; bu disk ve ana disk tüm projelerce paylaşılır. Videolar büyüdükçe `du -sh /data/akkas-isg/videos; df -h /data` ile takip edin. Videoları Cloudflare R2'ye taşımak (ücretsiz katman 10 GB, izleme trafiği ücretsiz) ayrı bir geliştirme olarak planlanmıştır.
 
 # Test ortamı
 

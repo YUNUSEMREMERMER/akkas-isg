@@ -39,6 +39,12 @@ if [ "$TARGET" = production ]; then
   IMAGE=akkas-isg-api
   CONTAINER=akkas-isg-api
   INTERNAL_NETWORK=akkas-isg-internal
+  # Videolar ek diskte (/data) tutulur; disk bağlı değilse yayın hiç başlamaz, çalışan sürüm devam eder
+  MEDIA_DIR=/data/akkas-isg
+  if [ ! -d "$MEDIA_DIR/videos" ] || [ ! -d "$MEDIA_DIR/incoming" ]; then
+    echo "Video klasörü bulunamadı: $MEDIA_DIR (ek disk /data bağlı mı? findmnt /data). Güncelleme yapılmadı."
+    exit 1
+  fi
 else
   REPO_DIR=/home/debian/akkas-isg-staging
   DATA_DIR=/home/debian/akkas-isg-staging-data

@@ -38,9 +38,21 @@ services:
     environment:
       STORAGE_DIR: /data/storage
     volumes:
+      # Kapaklar ve sertifika PDF'leri (küçük): ana disk
       - ${AKKAS_DATA_DIR:-/home/debian/akkas-isg-data}/storage:/data/storage
-      # Sunucuya kopyalanan videolar buradan eklenir (salt okunur)
-      - ${AKKAS_DATA_DIR:-/home/debian/akkas-isg-data}/incoming:/incoming:ro
+      # Videolar ve yükleme klasörü: ek disk (/data, diğer projelerle ortak; yalnızca kendi klasörümüz).
+      # create_host_path: false → disk bağlı değilse klasör ana diskte boş açılmaz, uygulama başlamaz.
+      - type: bind
+        source: ${AKKAS_MEDIA_DIR:-/data/akkas-isg}/videos
+        target: /data/storage/videos
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${AKKAS_MEDIA_DIR:-/data/akkas-isg}/incoming
+        target: /incoming
+        read_only: true
+        bind:
+          create_host_path: false
     depends_on:
       db:
         condition: service_healthy
