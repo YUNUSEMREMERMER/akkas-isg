@@ -208,20 +208,22 @@ Geri dönüş yalnızca uygulamayı eski sürüme alır; veritabanı geçişleri
 
 # Test ortamı
 
-Canlıdan tamamen ayrı bir kopya: `https://akkas-isg-test.213-32-21-117.sslip.io`
+Canlıdan tamamen ayrı, yalnızca **test verisi** tutan ortam: `https://akkas-isg-test.213-32-21-117.sslip.io`
+
+Canlıda yalnızca gerçek firmalar, çalışanlar ve videolar bulunur. Test firmaları, test kullanıcıları ve test videoları yalnızca test ortamına eklenir.
 
 - **Branch:** `develop`'a gönderilen backend değişiklikleri testleri geçince kendiliğinden test ortamına çıkar. `main` canlıya çıkar.
 - **Kapsayıcılar:** `akkas-isg-staging-api` ve `akkas-isg-staging-postgres`.
   - Veritabanı ayrıdır ve yedeklenmez.
   - Bellek sınırları canlının yarısıdır.
-- **Veri:** `staging-refresh.sh` istendiğinde test veritabanını canlının o anki kopyasıyla değiştirir. Test ortamında yapılan her şey yalnızca kopyayı etkiler.
-- **Videolar ve kapaklar:** Canlının klasöründen **salt okunur** kullanılır. Kopyalanmaz, yer kaplamaz, test ortamından değiştirilemez. Bu yüzden test ortamında video ekleme ve kapak değiştirme kapalıdır (`MEDIA_READ_ONLY=true`). Sertifika PDF'leri test ortamının kendi klasörüne yazılır.
+- **Veri ve dosyalar:** Kendi veritabanı ve kendi medya klasörü vardır (videolar, kapaklar, sertifika PDF'leri). Canlıyla hiçbir şey paylaşılmaz. `staging-reset.sh` test ortamını tamamen boşaltır.
 
 | Yer | İçerik |
 | --- | --- |
 | `/home/debian/akkas-isg-staging` | `develop` branch'inin klonu |
 | `/home/debian/akkas-isg-staging-data/env.production` | Test ortamının gizli ayarları |
-| `/home/debian/akkas-isg-staging-data/storage` | Test ortamında oluşan sertifika PDF'leri |
+| `/home/debian/akkas-isg-staging-data/storage` | Test videoları, kapaklar ve sertifika PDF'leri |
+| `/home/debian/akkas-isg-staging-data/incoming` | Test ortamına eklenecek videoların yüklendiği klasör |
 
 ## Çalışma şekli (Mac)
 
@@ -252,10 +254,9 @@ bash ~/akkas-isg/backend/deploy/init-env.sh staging
 
 # 2. İlk yayın (imaj, veritabanı, geçişler)
 ~/akkas-isg/backend/deploy/deploy.sh staging
-
-# 3. Canlının verisini kopyala
-~/akkas-isg/backend/deploy/staging-refresh.sh
 ```
+
+Ardından test admin'i açılır (aşağıda "Test verisi").
 
 **Vekil ve HTTPS** (canlıdaki adımların aynısı, test adresiyle):
 
@@ -276,10 +277,28 @@ docker exec shared-reverse-proxy nginx -t && docker exec shared-reverse-proxy ng
 sleep 3; curl -sS https://akkas-isg-test.213-32-21-117.sslip.io/health
 ```
 
+## Test verisi
+
+Komutlar canlıdakilerle aynıdır; yalnızca kapsayıcı adı (`akkas-isg-staging-api`) ve yükleme klasörü (`~/akkas-isg-staging-data/incoming`) farklıdır.
+
+```bash
+# Test admin'i (şifre ekranda görünmez)
+read -rsp "Admin şifresi: " ADMIN_PASSWORD; echo; export ADMIN_PASSWORD
+docker exec -e ADMIN_PASSWORD akkas-isg-staging-api npm run -s create-admin -- admin Test Yöneticisi
+unset ADMIN_PASSWORD
+
+# Test eğitimi (Mac'ten: rsync -P video.mp4 debian@213.32.21.117:akkas-isg-staging-data/incoming/)
+docker exec akkas-isg-staging-api npm run -s add-training -- --title "Deneme Eğitimi" --passive
+docker exec akkas-isg-staging-api npm run -s add-video -- --training <id> --file /incoming/video.mp4 --title "Deneme videosu"
+docker exec akkas-isg-staging-api npm run -s list-trainings
+rm ~/akkas-isg-staging-data/incoming/*
+```
+
+Test ortamını baştan kurmak için `staging-reset.sh` çalıştırılır; tüm test verisi ve dosyaları silinir, ardından test admin'i yeniden açılır.
+
 ## Günlük işler
 
 ```bash
-~/akkas-isg/backend/deploy/staging-refresh.sh    # test verisini canlının kopyasıyla yenile
 ~/akkas-isg/backend/deploy/deploy.sh staging     # develop'taki son sürümü elle yayınla
 docker logs --tail 100 akkas-isg-staging-api
 ```

@@ -51,9 +51,8 @@ else
     echo "Test ortamı henüz kurulmamış ($DATA_DIR yok); güncelleme atlandı."
     exit 0
   fi
-  # Test ortamı canlının video ve kapak klasörlerini salt okunur bağlar; yoksa Docker bunları root
-  # sahipliğinde oluşturur ve canlı uygulama yazamaz. Bu yüzden önce doğru sahiplikle açılır.
-  mkdir -p /home/debian/akkas-isg-data/storage/videos /home/debian/akkas-isg-data/storage/covers
+  # Bağlanan klasörler yoksa Docker onları root sahipliğinde açar; önce doğru sahiplikle açılır
+  mkdir -p "$DATA_DIR/storage" "$DATA_DIR/incoming"
 fi
 ENV_FILE="$DATA_DIR/env.production"
 COMPOSE=(docker compose -f "$REPO_DIR/backend/deploy/$COMPOSE_FILE")

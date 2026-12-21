@@ -1,9 +1,8 @@
 # AKKAŞ İSG test ortamı: canlıdan tamamen ayrı API + PostgreSQL (develop branch'i).
 # deploy.sh staging ile kullanılır; ayrıntılar: backend/deploy/README.md → "Test ortamı"
 #
-# - Kendi veritabanı vardır; içeriği staging-refresh.sh ile canlının kopyasıyla yenilenir. Yedeklenmez.
-# - Videolar ve kapaklar canlının klasöründen SALT OKUNUR kullanılır: kopyalanmaz, yer kaplamaz,
-#   test ortamından değiştirilemez (MEDIA_READ_ONLY=true). Sertifika PDF'leri kendi klasörüne yazılır.
+# - Yalnızca test verisi tutar: kendi veritabanı ve kendi medya klasörü (videolar, kapaklar, PDF'ler).
+#   Canlıyla hiçbir veri veya dosya paylaşmaz. Yedeklenmez; staging-reset.sh ile sıfırlanabilir.
 name: akkas-isg-staging
 
 x-logging: &logging
@@ -37,11 +36,11 @@ services:
     env_file: /home/debian/akkas-isg-staging-data/env.production
     environment:
       STORAGE_DIR: /data/storage
-      MEDIA_READ_ONLY: "true"
+      MEDIA_READ_ONLY: "false"
     volumes:
       - /home/debian/akkas-isg-staging-data/storage:/data/storage
-      - /home/debian/akkas-isg-data/storage/videos:/data/storage/videos:ro
-      - /home/debian/akkas-isg-data/storage/covers:/data/storage/covers:ro
+      # Test videoları buradan eklenir (salt okunur)
+      - /home/debian/akkas-isg-staging-data/incoming:/incoming:ro
     depends_on:
       db:
         condition: service_healthy

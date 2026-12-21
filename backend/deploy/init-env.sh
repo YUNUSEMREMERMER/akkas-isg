@@ -7,11 +7,9 @@ set -euo pipefail
 if [ "${1:-production}" = staging ]; then
   DATA_DIR=${AKKAS_DATA_DIR:-/home/debian/akkas-isg-staging-data}
   DB_HOST=akkas-isg-staging-postgres
-  EXTRA="MEDIA_READ_ONLY=true"
 else
   DATA_DIR=${AKKAS_DATA_DIR:-/home/debian/akkas-isg-data}
   DB_HOST=akkas-isg-postgres
-  EXTRA=""
 fi
 FILE="$DATA_DIR/env.production"
 
@@ -40,6 +38,5 @@ MEDIA_SIGNING_SECRET=$(secret)
 
 PUBLIC_BASE_URL=
 CORS_ORIGINS=
-$EXTRA
 CONF
 echo "Oluşturuldu: $FILE"
