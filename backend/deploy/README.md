@@ -196,6 +196,13 @@ unset ADMIN_PASSWORD
 
 Sıra: kullanıcı adı, ad, soyad. İki kelimelik soyad tırnakla yazılır (`"Kara Taş"`). Kişi şifresini ilk girişten sonra profilinden değiştirebilir. Canlı ve test ortamının hesapları birbirinden ayrıdır; bir kişinin iki ortamda da hesabı olacaksa ikisinde de açılır.
 
+**Admin şifresini sıfırlama.** Admin şifresini unutursa geçici şifre üretilir; ekrana bir kez yazılır, kişiye iletilir. Admin ilk girişte yeni şifresini belirler ve açık oturumları kapanır:
+
+```bash
+docker exec akkas-isg-api npm run -s reset-admin-password -- ilhan          # canlı
+docker exec akkas-isg-staging-api npm run -s reset-admin-password -- ilhan  # test
+```
+
 **Durum ve kayıtlar:**
 
 ```bash

@@ -13,6 +13,7 @@
     "prisma:migrate": "prisma migrate dev",
     "db:seed": "tsx prisma/seed.ts",
     "create-admin": "tsx scripts/create-admin.ts",
+    "reset-admin-password": "tsx scripts/reset-admin-password.ts",
     "add-training": "tsx scripts/add-training.ts",
     "add-video": "tsx scripts/add-video.ts",
     "list-trainings": "tsx scripts/list-trainings.ts"

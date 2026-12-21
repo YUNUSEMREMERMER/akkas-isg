@@ -2,6 +2,7 @@ import { prisma } from "./prisma.js";
 import { hashPassword, passwordSchema } from "./password.js";
 import { usernameSchema } from "./username.js";
 import { Role, UserStatus } from "../generated/prisma/enums.js";
+import { resetPasswordFor } from "../modules/users/common.js";
 
 export interface AdminInput {
   username: string;
@@ -33,4 +34,23 @@ export async function createAdmin(input: AdminInput): Promise<{ created: boolean
     },
   });
   return { created: true, username };
+}
+
+/**
+ * Unutulan admin şifresini sıfırlar; `npm run reset-admin-password` komutu kullanır.
+ * Şifre verilmezse geçici şifre üretilir ve yalnızca bu dönüşte bir kez verilir.
+ * Admin ilk girişte şifresini değiştirmek zorunda kalır, açık oturumları kapanır.
+ * Yalnızca admin hesaplarında çalışır; yetkili ve çalışan şifreleri uygulamadan sıfırlanır.
+ */
+export async function resetAdminPassword(
+  usernameInput: string,
+  password?: string,
+): Promise<{ found: boolean; temporaryPassword?: string }> {
+  const username = usernameSchema.parse(usernameInput);
+  if (password !== undefined) passwordSchema.parse(password);
+
+  const user = await prisma.user.findUnique({ where: { username }, select: { id: true, role: true } });
+  if (!user || user.role !== Role.ADMIN) return { found: false };
+
+  return { found: true, ...(await resetPasswordFor(user.id, password)) };
 }

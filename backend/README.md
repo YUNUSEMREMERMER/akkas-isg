@@ -25,6 +25,7 @@ npm run dev
 | `npm run prisma:migrate` | Şema değişikliğinden yeni migration üretir |
 | `npm run db:seed` | İlk admin hesabını oluşturur (varsa dokunmaz) |
 | `npm run create-admin` | Ek admin hesabı açar (aşağıda) |
+| `npm run reset-admin-password` | Unutulan admin şifresini sıfırlar (aşağıda) |
 | `npm run add-training` | Yeni eğitim açar (aşağıda) |
 | `npm run add-video` | Eğitime video ekler (aşağıda) |
 | `npm run list-trainings` | Eğitimleri, id'lerini ve videolarını listeler |
@@ -35,6 +36,15 @@ Admin hesapları uygulama içinden açılmaz. Şifre komut geçmişinde görünm
 
 ```bash
 ADMIN_PASSWORD='GucluSifre2026' npm run create-admin -- mehmet Mehmet Akkaş
+```
+
+### Admin şifresini sıfırlama
+
+Adminin unuttuğu şifre de sunucudan sıfırlanır (yetkili ve çalışan şifreleri uygulamadan sıfırlanır). Şifre verilmezse geçici şifre üretilir ve ekrana bir kez yazılır. Her iki durumda admin ilk girişte yeni şifre belirler ve açık oturumları kapanır:
+
+```bash
+npm run reset-admin-password -- mehmet                              # geçici şifre üretir
+ADMIN_PASSWORD='YeniSifre2026' npm run reset-admin-password -- mehmet # verilen şifreyi kurar
 ```
 
 
