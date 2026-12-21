@@ -202,8 +202,15 @@ async function removeStoredFile(key: string | null) {
   });
 }
 
+function assertMediaWritable() {
+  if (env.MEDIA_READ_ONLY) {
+    throw new ForbiddenError("MEDIA_READ_ONLY", "Test ortamında kapak görseli değiştirilemez.");
+  }
+}
+
 /** Kapak görselini değiştirir (JPEG, PNG veya WebP). Eski kapak dosyası silinir. */
 export async function adminSetCover(id: string, file: Buffer) {
+  assertMediaWritable();
   const current = await findManageableTraining(id);
   const type = detectImageType(file);
   if (!type) {
@@ -218,6 +225,7 @@ export async function adminSetCover(id: string, file: Buffer) {
 }
 
 export async function adminRemoveCover(id: string) {
+  assertMediaWritable();
   const current = await findManageableTraining(id);
   const training = await prisma.training.update({ where: { id }, data: { coverImageKey: null }, select: trainingSelect });
   await removeStoredFile(current.coverImageKey);

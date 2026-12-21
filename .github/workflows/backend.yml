@@ -1,9 +1,11 @@
-# Backend: her gönderimde testler; main'e gelen backend değişikliği testleri geçerse sunucuya yayınlanır.
+# Backend: her gönderimde testler. Testler geçerse:
+#   develop → test ortamı  (https://akkas-isg-test.213-32-21-117.sslip.io)
+#   main    → canlı ortam  (https://akkas-isg.213-32-21-117.sslip.io)
 name: Backend
 
 on:
   push:
-    branches: [main]
+    branches: [main, develop]
     paths:
       - "backend/**"
       - ".github/workflows/backend.yml"
@@ -53,11 +55,12 @@ jobs:
 
   deploy:
     needs: test
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop')
     runs-on: ubuntu-latest
     steps:
       - name: Sunucuda güncelleme betiğini çalıştır
         env:
+          TARGET: ${{ github.ref == 'refs/heads/main' && 'production' || 'staging' }}
           SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
           KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
           HOST: ${{ secrets.DEPLOY_HOST }}
@@ -80,4 +83,5 @@ jobs:
             exit 1
           fi
           # Sunucudaki anahtar yalnızca deploy.sh'ı çalıştırabilir (authorized_keys'te command= ile sınırlı)
-          ssh -i ~/.ssh/deploy_key -o BatchMode=yes "debian@$HOST" deploy
+          echo "Hedef: $TARGET"
+          ssh -i ~/.ssh/deploy_key -o BatchMode=yes "debian@$HOST" "deploy $TARGET"

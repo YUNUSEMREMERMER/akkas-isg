@@ -205,3 +205,83 @@ docker tag akkas-isg-api:previous akkas-isg-api:current \
 Geri dönüş yalnızca uygulamayı eski sürüme alır; veritabanı geçişleri geri alınmaz. Bu yüzden geçişler her zaman yalnızca ekleme yapacak şekilde yazılır.
 
 **Disk:** Sunucudaki boş alan tüm projelerce paylaşılır. Videolar büyüdükçe `du -sh ~/akkas-isg-data/storage/videos` ile takip edin. Videoları Cloudflare R2'ye taşımak (ücretsiz katman 10 GB, izleme trafiği ücretsiz) ayrı bir geliştirme olarak planlanmıştır.
+
+# Test ortamı
+
+Canlıdan tamamen ayrı bir kopya: `https://akkas-isg-test.213-32-21-117.sslip.io`
+
+- **Branch:** `develop`'a gönderilen backend değişiklikleri testleri geçince kendiliğinden test ortamına çıkar. `main` canlıya çıkar.
+- **Kapsayıcılar:** `akkas-isg-staging-api` ve `akkas-isg-staging-postgres`.
+  - Veritabanı ayrıdır ve yedeklenmez.
+  - Bellek sınırları canlının yarısıdır.
+- **Veri:** `staging-refresh.sh` istendiğinde test veritabanını canlının o anki kopyasıyla değiştirir. Test ortamında yapılan her şey yalnızca kopyayı etkiler.
+- **Videolar ve kapaklar:** Canlının klasöründen **salt okunur** kullanılır. Kopyalanmaz, yer kaplamaz, test ortamından değiştirilemez. Bu yüzden test ortamında video ekleme ve kapak değiştirme kapalıdır (`MEDIA_READ_ONLY=true`). Sertifika PDF'leri test ortamının kendi klasörüne yazılır.
+
+| Yer | İçerik |
+| --- | --- |
+| `/home/debian/akkas-isg-staging` | `develop` branch'inin klonu |
+| `/home/debian/akkas-isg-staging-data/env.production` | Test ortamının gizli ayarları |
+| `/home/debian/akkas-isg-staging-data/storage` | Test ortamında oluşan sertifika PDF'leri |
+
+## Çalışma şekli (Mac)
+
+Yeni bir değişiklik önce `develop`'a gönderilir ve test ortamında denenir:
+
+```bash
+cd ~/Desktop/akkas-isg
+git checkout develop && git pull
+git am 00NN-....patch && git push && rm 00NN-....patch
+```
+
+Test ortamında sorun yoksa canlıya alınır:
+
+```bash
+git checkout main && git pull
+git merge --ff-only develop && git push
+git checkout develop
+```
+
+`--ff-only`, main'de develop'ta olmayan bir değişiklik varsa birleştirmeyi durdurur. Böylece canlıya beklenmedik bir şey çıkmaz.
+
+## Kurulum (bir kez)
+
+```bash
+# 1. develop branch'inin klonu ve ayarlar
+git clone -b develop https://github.com/YUNUSEMREMERMER/akkas-isg.git ~/akkas-isg-staging
+bash ~/akkas-isg/backend/deploy/init-env.sh staging
+
+# 2. İlk yayın (imaj, veritabanı, geçişler)
+~/akkas-isg/backend/deploy/deploy.sh staging
+
+# 3. Canlının verisini kopyala
+~/akkas-isg/backend/deploy/staging-refresh.sh
+```
+
+**Vekil ve HTTPS** (canlıdaki adımların aynısı, test adresiyle):
+
+```bash
+cp ~/akkas-isg/backend/deploy/nginx/akkas-isg-staging-bootstrap.conf ~/reverse-proxy/conf.d/akkas-isg-staging.conf
+docker exec shared-reverse-proxy nginx -t && docker exec shared-reverse-proxy nginx -s reload
+
+sudo certbot certonly --webroot -w /home/debian/reverse-proxy/conf.d \
+  -d akkas-isg-test.213-32-21-117.sslip.io --key-type ecdsa
+# Kanca iki ortamın sertifikasını da tanır; güncel sürümü kurulur
+sudo install -m 0755 ~/akkas-isg/backend/deploy/certbot-deploy-hook.sh \
+  /etc/letsencrypt/renewal-hooks/deploy/akkas-isg-nginx.sh
+sudo RENEWED_LINEAGE=/etc/letsencrypt/live/akkas-isg-test.213-32-21-117.sslip.io \
+  /etc/letsencrypt/renewal-hooks/deploy/akkas-isg-nginx.sh
+
+cp ~/akkas-isg/backend/deploy/nginx/akkas-isg-staging.conf ~/reverse-proxy/conf.d/akkas-isg-staging.conf
+docker exec shared-reverse-proxy nginx -t && docker exec shared-reverse-proxy nginx -s reload
+sleep 3; curl -sS https://akkas-isg-test.213-32-21-117.sslip.io/health
+```
+
+## Günlük işler
+
+```bash
+~/akkas-isg/backend/deploy/staging-refresh.sh    # test verisini canlının kopyasıyla yenile
+~/akkas-isg/backend/deploy/deploy.sh staging     # develop'taki son sürümü elle yayınla
+docker logs --tail 100 akkas-isg-staging-api
+```
+
+Mobil test sürümü (`npm run apk:staging`) "AKKAŞ İSG Test" adıyla ayrı bir uygulama olarak kurulur. Bu yüzden canlı sürümle aynı telefonda yan yana durabilir.

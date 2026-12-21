@@ -2,6 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import request from "supertest";
+import { env } from "../src/config/env.js";
 import { createApp } from "../src/app.js";
 import { prisma } from "../src/lib/prisma.js";
 import { signedMediaUrl, storageRoot } from "../src/lib/storage.js";
@@ -285,6 +286,23 @@ describe("Admin eğitim detayı ve düzenleme", () => {
     expect((await prisma.training.findUniqueOrThrow({ where: { id } })).coverImageKey).toBeNull();
 
     expect((await request(app).put(`/api/v1/admin/trainings/${id}/cover`).set(await login("yetkili")).attach("cover", PNG, "k.png")).status).toBe(403);
+  });
+});
+
+describe("Test ortamı (MEDIA_READ_ONLY)", () => {
+  it("kapak değiştirilemez ve kaldırılamaz", async () => {
+    await setup();
+    const auth = await login("admin");
+    const { trainingId: id } = await createVideo();
+    env.MEDIA_READ_ONLY = true;
+    try {
+      const put = await request(app).put(`/api/v1/admin/trainings/${id}/cover`).set(auth).attach("cover", PNG, "k.png");
+      expect(put.status).toBe(403);
+      expect(put.body.error.code).toBe("MEDIA_READ_ONLY");
+      expect((await request(app).delete(`/api/v1/admin/trainings/${id}/cover`).set(auth)).status).toBe(403);
+    } finally {
+      env.MEDIA_READ_ONLY = false;
+    }
   });
 });
 

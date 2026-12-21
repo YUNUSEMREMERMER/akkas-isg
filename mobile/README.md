@@ -108,13 +108,18 @@ npm run build:android    # emülatör açıkken derleyip kurar
 
 **Kontrol listesi:** ana ekrandaki simge ve adı, açılış ekranı (koyu yeşil, ortada A), ardından logo ve telif yazılı ekran, giriş ekranına geçiş; Android'de uzun basınca simge şekli ve Ayarlar > Duvar kâğıdı ve stil'de tema simgesi.
 
-## Canlı sunucuya bağlanan APK
+## Canlı ve test sunucusuna bağlanan APK
 
 Canlı backend: `https://akkas-isg.213-32-21-117.sslip.io` (kurulum: `backend/deploy/README.md`).
 
-1. `mobile/.env.local` → `EXPO_PUBLIC_API_URL=https://akkas-isg.213-32-21-117.sslip.io`
-2. `cd mobile && npm run apk:release`
-3. Çıktı: `android/app/build/outputs/apk/release/app-release.apk`
+| Komut | Bağlandığı sunucu | Uygulama |
+| --- | --- | --- |
+| `npm run apk:release` | Canlı: `https://akkas-isg.213-32-21-117.sslip.io` | AKKAŞ İSG (`com.akkas.isg`) |
+| `npm run apk:staging` | Test: `https://akkas-isg-test.213-32-21-117.sslip.io` | AKKAŞ İSG Test (`com.akkas.isg.staging`) |
+
+Sunucu adresi komutun içinde verilir; `.env.local` dosyasındaki adres (yerel geliştirme için) bu derlemeleri etkilemez. Test sürümü ayrı bir uygulama olarak kurulur, canlı sürümle aynı telefonda yan yana durabilir.
+
+Çıktı: `android/app/build/outputs/apk/release/app-release.apk`
 
 Bu derlemede şifresiz `http` izni yoktur; uygulama yalnızca HTTPS sunucuya bağlanır. APK test anahtarıyla imzalanır: ekibe dağıtmak için uygundur, Google Play'e yüklenemez (mağaza yayını ayrı bir adımdır).
 

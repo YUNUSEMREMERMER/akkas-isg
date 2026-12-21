@@ -2,6 +2,7 @@
 import { randomUUID } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, statSync } from "node:fs";
 import path from "node:path";
+import { env } from "../src/config/env.js";
 import { storageRoot } from "../src/lib/storage.js";
 
 export const VIDEO_EXTENSIONS = [".mp4", ".m4v", ".mov"];
@@ -18,6 +19,9 @@ export function requireFile(file: string) {
 
 /** Dosyayı depolama klasörüne benzersiz bir adla kopyalar, depolama anahtarını döner. */
 export function store(file: string, folder: string, allowed: string[]): string {
+  if (env.MEDIA_READ_ONLY) {
+    fail("Test ortamında video ve kapak eklenemez; videolar canlı ortamda eklenir ve test ortamına kopyayla gelir.");
+  }
   requireFile(file);
   const ext = path.extname(file).toLowerCase();
   if (!allowed.includes(ext)) fail(`Desteklenmeyen dosya türü (${ext}). İzin verilenler: ${allowed.join(", ")}`);

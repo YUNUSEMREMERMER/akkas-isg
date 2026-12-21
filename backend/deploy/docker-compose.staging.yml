@@ -1,0 +1,63 @@
+# AKKAŞ İSG test ortamı: canlıdan tamamen ayrı API + PostgreSQL (develop branch'i).
+# deploy.sh staging ile kullanılır; ayrıntılar: backend/deploy/README.md → "Test ortamı"
+#
+# - Kendi veritabanı vardır; içeriği staging-refresh.sh ile canlının kopyasıyla yenilenir. Yedeklenmez.
+# - Videolar ve kapaklar canlının klasöründen SALT OKUNUR kullanılır: kopyalanmaz, yer kaplamaz,
+#   test ortamından değiştirilemez (MEDIA_READ_ONLY=true). Sertifika PDF'leri kendi klasörüne yazılır.
+name: akkas-isg-staging
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "5m"
+    max-file: "2"
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: akkas-isg-staging-postgres
+    restart: unless-stopped
+    env_file: /home/debian/akkas-isg-staging-data/env.production
+    volumes:
+      - akkas-isg-staging-pgdata:/var/lib/postgresql/data
+    networks:
+      - internal
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    mem_limit: 256m
+    logging: *logging
+
+  api:
+    image: akkas-isg-api-staging:current
+    container_name: akkas-isg-staging-api
+    restart: unless-stopped
+    env_file: /home/debian/akkas-isg-staging-data/env.production
+    environment:
+      STORAGE_DIR: /data/storage
+      MEDIA_READ_ONLY: "true"
+    volumes:
+      - /home/debian/akkas-isg-staging-data/storage:/data/storage
+      - /home/debian/akkas-isg-data/storage/videos:/data/storage/videos:ro
+      - /home/debian/akkas-isg-data/storage/covers:/data/storage/covers:ro
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - internal
+      - proxy
+    mem_limit: 512m
+    logging: *logging
+
+volumes:
+  akkas-isg-staging-pgdata:
+    name: akkas-isg-staging-pgdata
+
+networks:
+  internal:
+    name: akkas-isg-staging-internal
+  proxy:
+    external: true
+    name: akkas-isg-network

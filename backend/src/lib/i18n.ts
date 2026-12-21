@@ -98,6 +98,7 @@ export const EN_MESSAGES: Record<string, string> = {
   "Eğitim bulunamadı.": "Training not found.",
   "Eğitim bulunamadı veya artık yayında değil.": "Training not found or no longer published.",
   "Video bulunamadı.": "Video not found.",
+  "Test ortamında kapak görseli değiştirilemez.": "The cover image cannot be changed in the test environment.",
   "Video bulunamadı veya artık yayında değil.": "Video not found or no longer published.",
   "Bu videoyu izlemek için önce önceki videoları tamamlayın.": "Complete the previous videos before watching this one.",
   "Eğitimin son videosu silinemez. Eğitimi silebilirsiniz.":

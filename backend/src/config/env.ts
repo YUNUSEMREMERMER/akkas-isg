@@ -24,6 +24,11 @@ const envSchema = z.object({
 
   // Medya dosyaları (videolar, kapak görselleri, sertifika PDF'leri) sunucudaki bu klasörde tutulur
   STORAGE_DIR: z.string().min(1).default("./storage"),
+  // Test ortamı canlının video ve kapak klasörünü salt okunur kullanır: kapak değiştirme ve video ekleme kapalıdır
+  MEDIA_READ_ONLY: z
+    .enum(["true", "false"])
+    .default("false")
+    .transform((v) => v === "true"),
   // Medya bağlantılarının imzası için gizli değer (en az 32 karakter)
   MEDIA_SIGNING_SECRET: z.string().min(32, "MEDIA_SIGNING_SECRET en az 32 karakter olmalı"),
   // İmzalı medya bağlantısının geçerlilik süresi (dakika)

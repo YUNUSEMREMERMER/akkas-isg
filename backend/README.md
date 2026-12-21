@@ -40,7 +40,7 @@ ADMIN_PASSWORD='GucluSifre2026' npm run create-admin -- mehmet Mehmet Akkaş
 
 ## Canlı ortam
 
-Backend sunucuda Docker ile çalışır; GitHub'a gönderilen backend değişiklikleri testleri geçince kendiliğinden canlıya çıkar. Kurulum, video ekleme, yedekler ve geri dönüş: [`deploy/README.md`](deploy/README.md).
+Backend sunucuda Docker ile çalışır. Backend değişiklikleri testleri geçince kendiliğinden yayınlanır: `develop` → test ortamı, `main` → canlı ortam. Kurulum, video ekleme, yedekler ve geri dönüş: [`deploy/README.md`](deploy/README.md).
 
 ## Ortam değişkenleri
 
