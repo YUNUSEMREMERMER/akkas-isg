@@ -185,6 +185,17 @@ docker exec akkas-isg-api npm run -s list-trainings
 rm ~/akkas-isg-data/incoming/*   # eklenen dosyalar storage'a kopyalandı
 ```
 
+**Ek admin açma.** Admin sayısında sınır yoktur. Admin hesapları uygulamadan açılmaz; sunucudan açılır. Şifre ekranda görünmez ve komut geçmişine yazılmaz:
+
+```bash
+read -rsp "Şifre: " ADMIN_PASSWORD; echo; export ADMIN_PASSWORD
+docker exec -e ADMIN_PASSWORD akkas-isg-api npm run -s create-admin -- ilhan İlhan Soyad          # canlı
+docker exec -e ADMIN_PASSWORD akkas-isg-staging-api npm run -s create-admin -- ilhan İlhan Soyad  # test
+unset ADMIN_PASSWORD
+```
+
+Sıra: kullanıcı adı, ad, soyad. İki kelimelik soyad tırnakla yazılır (`"Kara Taş"`). Kişi şifresini ilk girişten sonra profilinden değiştirebilir. Canlı ve test ortamının hesapları birbirinden ayrıdır; bir kişinin iki ortamda da hesabı olacaksa ikisinde de açılır.
+
 **Durum ve kayıtlar:**
 
 ```bash
@@ -294,6 +305,8 @@ docker exec akkas-isg-staging-api npm run -s list-trainings
 rm ~/akkas-isg-staging-data/incoming/*
 ```
 
+Ek admin açma, canlıdaki "Günlük işler" bölümündeki komutla yapılır; kapsayıcı adı `akkas-isg-staging-api` olur.
+
 Test ortamını baştan kurmak için `staging-reset.sh` çalıştırılır; tüm test verisi ve dosyaları silinir, ardından test admin'i yeniden açılır.
 
 ## Günlük işler
@@ -304,3 +317,12 @@ docker logs --tail 100 akkas-isg-staging-api
 ```
 
 Mobil test sürümü (`npm run apk:staging`) "AKKAŞ İSG Test" adıyla ayrı bir uygulama olarak kurulur. Bu yüzden canlı sürümle aynı telefonda yan yana durabilir.
+
+# Sorun giderme
+
+| Belirti | Neden ve çözüm |
+| --- | --- |
+| Video/kapak eklerken `EACCES: permission denied` | Depolama klasörlerinden biri `root` sahipliğinde. `ls -la ~/akkas-isg-data/storage` (test için `~/akkas-isg-staging-data/storage`) ile bakılır, `sudo chown debian:debian <klasör>` ile düzeltilir. |
+| `npm run apk:*` derlenen uygulama sunucuya bağlanmıyor | `curl -sS https://akkas-isg.213-32-21-117.sslip.io/health` (test: `akkas-isg-test...`) `ok` dönmeli. Dönmüyorsa `docker logs --tail 100 akkas-isg-api` |
+| Actions'ta deploy kırmızı | Kayıtta `Hedef:` satırına ve sunucuda `tail -50 ~/akkas-isg-data/deploy.log` (test: `~/akkas-isg-staging-data/deploy.log`) çıktısına bakılır. Sağlık kontrolü geçmezse önceki sürüm kendiliğinden geri gelir. |
+| `git pull` "Could not resolve host" | Mac'in internet/DNS bağlantısı geçici olarak kopmuş; bağlantı gelince komut tekrarlanır. `&&` ile bağlı komutlarda sonraki adımlar çalışmaz, patch dosyası silinmez. |

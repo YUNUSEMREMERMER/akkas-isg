@@ -25,6 +25,23 @@ Ayrıntılar için [backend/README.md](backend/README.md).
 
 Mobil uygulamayı telefonda çalıştırmak için [mobile/README.md](mobile/README.md).
 
+## Ortamlar
+
+| Ortam | Adres | Branch | Veri |
+| --- | --- | --- | --- |
+| Canlı | `https://akkas-isg.213-32-21-117.sslip.io` | `main` | Yalnızca gerçek firmalar, çalışanlar ve videolar. Her gece yedeklenir. |
+| Test | `https://akkas-isg-test.213-32-21-117.sslip.io` | `develop` | Yalnızca test verisi. Canlıyla hiçbir veri veya dosya paylaşmaz. Yedeklenmez. |
+
+Backend değişiklikleri GitHub'a gönderilince testler çalışır, geçerse ilgili ortama kendiliğinden yayınlanır. Her değişiklik önce `develop`'a gönderilip test ortamında denenir, sorun yoksa `main`'e birleştirilir:
+
+```bash
+git checkout develop && git pull && git am 00NN-....patch && git push && rm 00NN-....patch
+# test ortamında denendikten sonra:
+git checkout main && git pull && git merge --ff-only develop && git push && git checkout develop
+```
+
+Sunucu kurulumu, video/eğitim ekleme, admin açma, yedek ve sorun giderme: [backend/deploy/README.md](backend/deploy/README.md). Mobil derleme (`apk:release`, `apk:staging`): [mobile/README.md](mobile/README.md).
+
 ## Geliştirme durumu
 
 - [x] Backend altyapısı: proje yapısı, veritabanı şeması, giriş/oturum, şifre değiştirme
@@ -39,4 +56,5 @@ Mobil uygulamayı telefonda çalıştırmak için [mobile/README.md](mobile/READ
 - [x] Türkçe / İngilizce dil desteği
 - [x] Koyu tema
 - [x] v2 tasarım (markalı ve premium görünüm)
-- [ ] Sunucuya kurulum, mağaza yayını
+- [x] Sunucuya kurulum: canlı ve test ortamı, HTTPS, otomatik yayın, gece yedeği
+- [ ] Mağaza yayını
