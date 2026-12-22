@@ -5,12 +5,14 @@ import { validate, validated } from "../../middlewares/validate.js";
 import { uuidParamSchema } from "../../lib/validation.js";
 import {
   adminListTrainingsSchema,
+  trainingCompaniesSchema,
   trainingStatusSchema,
   updateTrainingSchema,
   updateVideoSchema,
   videoOrderSchema,
 } from "./schemas.js";
 import * as trainings from "./service.js";
+import * as assignments from "./assignments.js";
 
 /**
  * Admin eğitim yönetimi. Yetki kontrolü bağlandığı admin router'ında yapılır.
@@ -69,6 +71,24 @@ adminTrainingsRouter.put(
     const { id } = validated(req, "params", uuidParamSchema);
     const { videoIds } = validated(req, "body", videoOrderSchema);
     res.json({ videos: await trainings.adminReorderVideos(id, videoIds) });
+  },
+);
+
+/** GET /admin/trainings/:id/companies — tüm firmalar ve bu eğitime atanıp atanmadıkları */
+adminTrainingsRouter.get("/:id/companies", validate("params", uuidParamSchema), async (req, res) => {
+  const { id } = validated(req, "params", uuidParamSchema);
+  res.json({ items: await assignments.trainingCompanies(id) });
+});
+
+/** PUT /admin/trainings/:id/companies — { companyIds: [...] } eğitimi görecek firmaların tamamı */
+adminTrainingsRouter.put(
+  "/:id/companies",
+  validate("params", uuidParamSchema),
+  validate("body", trainingCompaniesSchema),
+  async (req, res) => {
+    const { id } = validated(req, "params", uuidParamSchema);
+    const { companyIds } = validated(req, "body", trainingCompaniesSchema);
+    res.json({ items: await assignments.setTrainingCompanies(id, companyIds, req.user!.id) });
   },
 );
 

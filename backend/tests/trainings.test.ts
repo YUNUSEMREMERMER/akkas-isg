@@ -39,9 +39,14 @@ async function setup() {
 
 type TrainingData = Partial<{ title: string; status: TrainingStatus; sortOrder: number }>;
 
-/** Eğitim ve videolarını oluşturur; videolar verilen sırayla (position 0, 1, ...) eklenir. */
+/**
+ * Eğitim ve videolarını oluşturur; videolar verilen sırayla (position 0, 1, ...) eklenir.
+ * Eğitim o an var olan bütün firmalara atanır (atama testleri bunu kendileri değiştirir).
+ */
 async function createTraining(data: TrainingData = {}, videos: { title?: string; durationSeconds?: number }[] = [{}]) {
   const training = await prisma.training.create({ data: { title: "Yangın Güvenliği", ...data } });
+  const companies = await prisma.company.findMany({ select: { id: true } });
+  await prisma.companyTraining.createMany({ data: companies.map((c) => ({ companyId: c.id, trainingId: training.id })) });
   const created = [];
   for (const [position, v] of videos.entries()) {
     created.push(

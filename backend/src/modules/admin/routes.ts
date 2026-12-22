@@ -6,6 +6,8 @@ import { optionalPasswordSchema, uuidParamSchema } from "../../lib/validation.js
 import { createManagerSchema, listManagersSchema, managerStatusSchema } from "./schemas.js";
 import * as admin from "./service.js";
 import { adminTrainingsRouter, adminVideosRouter } from "../trainings/admin.routes.js";
+import { companyTrainingsSchema } from "../trainings/schemas.js";
+import * as assignments from "../trainings/assignments.js";
 
 export const adminRouter = Router();
 adminRouter.use(...requireAuth, authorize(Role.ADMIN));
@@ -49,5 +51,23 @@ adminRouter.patch(
     const { id } = validated(req, "params", uuidParamSchema);
     const { status } = validated(req, "body", managerStatusSchema);
     res.json({ manager: await admin.setManagerStatus(id, status) });
+  },
+);
+
+/** GET /admin/companies/:id/trainings — silinmemiş tüm eğitimler ve bu firmaya atanıp atanmadıkları */
+adminRouter.get("/companies/:id/trainings", validate("params", uuidParamSchema), async (req, res) => {
+  const { id } = validated(req, "params", uuidParamSchema);
+  res.json({ items: await assignments.companyTrainings(id) });
+});
+
+/** PUT /admin/companies/:id/trainings — { trainingIds: [...] } firmanın göreceği eğitimlerin tamamı */
+adminRouter.put(
+  "/companies/:id/trainings",
+  validate("params", uuidParamSchema),
+  validate("body", companyTrainingsSchema),
+  async (req, res) => {
+    const { id } = validated(req, "params", uuidParamSchema);
+    const { trainingIds } = validated(req, "body", companyTrainingsSchema);
+    res.json({ items: await assignments.setCompanyTrainings(id, trainingIds, req.user!.id) });
   },
 );

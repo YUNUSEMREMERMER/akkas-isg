@@ -28,10 +28,15 @@ async function setup() {
   await createUser({ role: Role.COMPANY_MANAGER, username: "yetkili", companyId: company.id });
   const employee = async (username: string, status: UserStatus = UserStatus.ACTIVE) =>
     (await createUser({ role: Role.EMPLOYEE, username, companyId: company.id, status })).user;
-  /** Tek videolu (754 sn) eğitim */
+  /** Tek videolu (754 sn) eğitim, firmaya atanmış */
   const video = (title: string, status: TrainingStatus = TrainingStatus.ACTIVE) =>
     prisma.training.create({
-      data: { title, status, videos: { create: { title: "Bölüm 1", videoKey: "videos/x.mp4", durationSeconds: 754, position: 0 } } },
+      data: {
+        title,
+        status,
+        videos: { create: { title: "Bölüm 1", videoKey: "videos/x.mp4", durationSeconds: 754, position: 0 } },
+        companies: { create: { companyId: company.id } },
+      },
       include: { videos: true },
     });
   /** Çalışan eğitimin bütün videolarını bitirmiş olur */
@@ -259,7 +264,7 @@ describe("Sertifika oluşturma (firma yetkilisi)", () => {
 
 describe("Çok videolu eğitimde sertifika", () => {
   it("eğitimin bütün videoları bitmeden sertifika oluşturulamaz; süre çalışanın tamamladığı videoların toplamıdır", async () => {
-    const { employee, manager } = await setup();
+    const { company, employee, manager } = await setup();
     const ali = await employee("ali");
     const training = await prisma.training.create({
       data: {
@@ -270,6 +275,7 @@ describe("Çok videolu eğitimde sertifika", () => {
             { title: "Söndürücüler", videoKey: "videos/x.mp4", durationSeconds: 400, position: 1 },
           ],
         },
+        companies: { create: { companyId: company.id } },
       },
       include: { videos: { orderBy: { position: "asc" } } },
     });

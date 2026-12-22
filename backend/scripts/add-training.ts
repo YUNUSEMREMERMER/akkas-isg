@@ -41,6 +41,7 @@ async function main() {
   });
   console.log(`Eğitim açıldı: "${training.title}" (${training.status}) — id: ${training.id}`);
   console.log(`Video eklemek için: npm run add-video -- --training ${training.id} --file video.mp4 --title "Video başlığı"`);
+  console.log("Eğitim henüz hiçbir firmaya atanmadı: uygulamada Eğitimler → eğitim → Firmalar bölümünden atayın.");
 }
 
 main()

@@ -200,7 +200,7 @@ Sertifika **eğitime** verilir. Bir eğitim bir veya daha çok videodan oluşur:
 
 | Yöntem | Yol | Açıklama |
 | --- | --- | --- |
-| `GET` | `/admin/trainings` | Liste (`?status=ACTIVE\|PASSIVE`, `?search=`, sayfalama). Her eğitimde `videoCount`, `durationSeconds`, `completedCount` |
+| `GET` | `/admin/trainings` | Liste (`?status=ACTIVE\|PASSIVE`, `?search=`, sayfalama). Her eğitimde `videoCount`, `durationSeconds`, `completedCount`, `companyCount` (0 = hiçbir firmaya atanmamış) |
 | `PATCH` | `/admin/trainings/:id/status` | `{ status: "ACTIVE" \| "PASSIVE" }` |
 | `GET` | `/admin/trainings/:id` | Detay: `{ training, videos, totalCompleted, companies: [{ company, employees: [{ ..., completedAt, certificate }] }] }` |
 | `PATCH` | `/admin/trainings/:id` | `{ title?, description? }` |
@@ -208,6 +208,10 @@ Sertifika **eğitime** verilir. Bir eğitim bir veya daha çok videodan oluşur:
 | `PUT` | `/admin/trainings/:id/cover` | Kapak yükle: `multipart/form-data`, alan adı `cover`; JPEG, PNG veya WebP, en fazla 5 MB |
 | `DELETE` | `/admin/trainings/:id/cover` | Kapağı kaldır |
 | `DELETE` | `/admin/trainings/:id` | Siler → 204 |
+| `GET` | `/admin/trainings/:id/companies` | Tüm firmalar: `{ items: [{ id, code, name, manager, assigned, assignedAt }] }` |
+| `PUT` | `/admin/trainings/:id/companies` | `{ companyIds }`: eğitimi görecek firmaların tamamı (listede olmayanların ataması kalkar) |
+| `GET` | `/admin/companies/:id/trainings` | Silinmemiş tüm eğitimler: `{ items: [{ id, title, status, videoCount, assigned, assignedAt }] }` |
+| `PUT` | `/admin/companies/:id/trainings` | `{ trainingIds }`: firmanın göreceği eğitimlerin tamamı |
 | `PATCH` | `/admin/videos/:id` | `{ title }` |
 | `DELETE` | `/admin/videos/:id` | Videoyu eğitimden çıkarır → 204 |
 
@@ -311,6 +315,8 @@ npm run add-video -- --training 3f2c… --file ./yangin-2.mp4 --title "Söndür�
 | `--duration` | Süre (saniye). Verilmezse `ffprobe` ile okunur (sunucuda ffmpeg kurulu olmalı) |
 | `--position` | Eğitim içindeki sıra (1 = ilk). Verilmezse sona eklenir. Sıra uygulamadan da değiştirilebilir |
 
-**3.** Uygulamada Admin → Eğitimler'den eğitimi açıp **aktif** yapın.
+**3.** Uygulamada Admin → Eğitimler'den eğitimi açın, **Firmalar** bölümünden eğitimi görecek firmaları seçin ve eğitimi **aktif** yapın.
+
+**Eğitimi kimler görür?** Firma yalnızca adminin kendisine atadığı eğitimleri görür. Yeni eklenen eğitim hiçbir firmaya atanmamış gelir; yeni açılan firma da hiçbir eğitim görmez. Atama iki yerden yapılır: eğitim detayındaki **Firmalar** bölümü veya yetkili detayındaki **Eğitimler** bölümü. Atama kaldırılırsa çalışanlar eğitimi göremez ve yarım kalan videolara devam edemez; tamamlanmış eğitimler ve verilmiş sertifikalar geçerli kalır, tamamlanmış ama sertifikası verilmemiş eğitim için yetkili sertifikayı yine oluşturabilir.
 
 Videonun telefonda hızlı başlaması için dosyayı bir kez şu komuttan geçirmeniz önerilir (kalite değişmez): `ffmpeg -i girdi.mp4 -c copy -movflags +faststart cikti.mp4`

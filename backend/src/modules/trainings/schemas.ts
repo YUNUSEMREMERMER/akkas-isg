@@ -41,3 +41,8 @@ export const updateVideoSchema = z.object({ title: titleSchema });
 export const videoOrderSchema = z.object({
   videoIds: z.array(z.uuid("Geçersiz video numarası.")).min(1, "En az bir video gönderilmeli.").max(200),
 });
+
+const idList = (message: string) => z.array(z.uuid(message), message).max(1000);
+
+export const trainingCompaniesSchema = z.object({ companyIds: idList("Firma listesi geçersiz.") });
+export const companyTrainingsSchema = z.object({ trainingIds: idList("Eğitim listesi geçersiz.") });

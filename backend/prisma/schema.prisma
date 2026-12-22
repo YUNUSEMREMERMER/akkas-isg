@@ -40,6 +40,7 @@ model Company {
 
   users        User[]
   certificates Certificate[]
+  trainings    CompanyTraining[]
 
   @@map("companies")
 }
@@ -69,6 +70,7 @@ model User {
   trainingCompletions TrainingCompletion[]
   certificates        Certificate[]        @relation("CertificateEmployee")
   issuedCertificates  Certificate[]        @relation("CertificateIssuer")
+  trainingAssignments CompanyTraining[]
 
   @@index([companyId, role, status])
   @@map("users")
@@ -103,6 +105,7 @@ model Training {
   videos       Video[]
   completions  TrainingCompletion[]
   certificates Certificate[]
+  companies    CompanyTraining[]
 
   @@index([status, sortOrder])
   @@map("trainings")
@@ -195,4 +198,21 @@ model CertificateCounter {
   lastNumber Int @default(0)
 
   @@map("certificate_counters")
+}
+
+/// Firmanın görebileceği eğitimler. Firma yalnızca kendisine atanan eğitimleri görür; atamayı admin yapar.
+/// Atama kaldırılınca çalışanlar eğitimi göremez, ama tamamlanmalar ve sertifikalar geçerli kalır.
+model CompanyTraining {
+  companyId    String   @db.Uuid
+  trainingId   String   @db.Uuid
+  assignedAt   DateTime @default(now())
+  assignedById String?  @db.Uuid // Atamayı yapan admin
+
+  company    Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  training   Training @relation(fields: [trainingId], references: [id], onDelete: Cascade)
+  assignedBy User?    @relation(fields: [assignedById], references: [id], onDelete: SetNull)
+
+  @@id([companyId, trainingId])
+  @@index([trainingId])
+  @@map("company_trainings")
 }

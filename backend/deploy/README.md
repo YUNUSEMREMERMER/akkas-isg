@@ -195,6 +195,8 @@ docker exec akkas-isg-api npm run -s list-trainings
 rm /data/akkas-isg/incoming/*   # eklenen dosyalar videolar klasörüne kopyalandı
 ```
 
+Ardından uygulamada eğitimin **Firmalar** bölümünden eğitimi görecek firmalar seçilir ve eğitim aktif yapılır. Yeni eklenen eğitim hiçbir firmaya atanmamış gelir.
+
 **Ek admin açma.** Admin sayısında sınır yoktur. Admin hesapları uygulamadan açılmaz; sunucudan açılır. Şifre ekranda görünmez ve komut geçmişine yazılmaz:
 
 ```bash

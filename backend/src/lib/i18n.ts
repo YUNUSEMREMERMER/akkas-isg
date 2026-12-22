@@ -97,6 +97,11 @@ export const EN_MESSAGES: Record<string, string> = {
   // Eğitimler, videolar ve medya
   "Eğitim bulunamadı.": "Training not found.",
   "Eğitim bulunamadı veya artık yayında değil.": "Training not found or no longer published.",
+  "Firma bulunamadı.": "Company not found.",
+  "Listede bulunamayan bir firma var.": "The list contains a company that was not found.",
+  "Listede bulunamayan bir eğitim var.": "The list contains a training that was not found.",
+  "Firma listesi geçersiz.": "Invalid company list.",
+  "Eğitim listesi geçersiz.": "Invalid training list.",
   "Video bulunamadı.": "Video not found.",
   "Test ortamında kapak görseli değiştirilemez.": "The cover image cannot be changed in the test environment.",
   "Video bulunamadı veya artık yayında değil.": "Video not found or no longer published.",

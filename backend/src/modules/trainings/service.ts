@@ -93,7 +93,7 @@ export async function adminListTrainings(query: {
       select: {
         ...trainingSelect,
         videos: { where: currentVideos, select: { durationSeconds: true } },
-        _count: { select: { completions: { where: { user: { role: Role.EMPLOYEE } } } } },
+        _count: { select: { completions: { where: { user: { role: Role.EMPLOYEE } } }, companies: true } },
       },
       orderBy: trainingOrder,
       skip: (query.page - 1) * query.pageSize,
@@ -106,6 +106,8 @@ export async function adminListTrainings(query: {
     videoCount: videos.length,
     durationSeconds: sum(videos),
     completedCount: _count.completions,
+    // 0 ise eğitimi hiçbir firma görmez: "Atanmadı"
+    companyCount: _count.companies,
   }));
   return { items, total, page: query.page, pageSize: query.pageSize } satisfies Page<unknown>;
 }
@@ -293,11 +295,17 @@ export async function adminArchiveVideo(id: string): Promise<void> {
 
 // ---------------------------------------------------------------- Çalışan
 
-/** Çalışanın göreceği eğitimler: aktif ve en az bir videosu olanlar. */
-const visibleTraining = {
-  status: TrainingStatus.ACTIVE,
-  videos: { some: currentVideos },
-} satisfies Prisma.TrainingWhereInput;
+/** Kullanıcının firmasına atanmış eğitimler */
+const assignedTo = (userId: string) =>
+  ({ companies: { some: { company: { users: { some: { id: userId } } } } } }) satisfies Prisma.TrainingWhereInput;
+
+/** Çalışanın göreceği eğitimler: aktif, en az bir videosu olan ve firmasına atanmış olanlar. */
+const visibleTraining = (userId: string) =>
+  ({
+    status: TrainingStatus.ACTIVE,
+    videos: { some: currentVideos },
+    ...assignedTo(userId),
+  }) satisfies Prisma.TrainingWhereInput;
 
 const videosWithProgress = (userId: string) =>
   ({
@@ -317,7 +325,7 @@ const stateOf = (videos: LoadedVideo[], completedAt: Date | null) =>
 export async function listMyTrainings(userId: string) {
   const [trainings, certificates] = await Promise.all([
     prisma.training.findMany({
-      where: visibleTraining,
+      where: visibleTraining(userId),
       select: {
         ...trainingSelect,
         videos: videosWithProgress(userId),
@@ -341,7 +349,7 @@ export async function listMyTrainings(userId: string) {
 
 async function loadMyTraining(userId: string, id: string, db: Db = prisma) {
   const training = await db.training.findFirst({
-    where: { id, ...visibleTraining },
+    where: { id, ...visibleTraining(userId) },
     select: {
       ...trainingSelect,
       videos: videosWithProgress(userId),
@@ -370,7 +378,7 @@ export async function getMyTraining(userId: string, id: string) {
 /** Video eğitimde mi, eğitim yayında mı ve çalışan için açık mı? */
 async function findAccessibleVideo(userId: string, videoId: string, db: Db = prisma) {
   const video = await db.video.findFirst({
-    where: { id: videoId, ...currentVideos, training: visibleTraining },
+    where: { id: videoId, ...currentVideos, training: visibleTraining(userId) },
     select: { id: true, trainingId: true, videoKey: true, durationSeconds: true },
   });
   if (!video) throw new NotFoundError("Video bulunamadı veya artık yayında değil.");
@@ -432,16 +440,16 @@ export async function recordProgress(userId: string, videoId: string, positionSe
 // ---------------------------------------------------------------- Firma yetkilisi
 
 /**
- * Bir çalışanın eğitim bazında ilerlemesi, video ayrıntısıyla. Aktif eğitimlerin hepsi listelenir;
- * pasif veya silinmiş eğitimler ise yalnızca çalışanın o eğitimde kaydı varsa görünür (ör. tamamladığı
- * ama sonradan kaldırılan bir eğitim için sertifika oluşturulabilsin diye).
+ * Bir çalışanın eğitim bazında ilerlemesi, video ayrıntısıyla. Çalışanın gördüğü eğitimlerin hepsi
+ * listelenir; pasif, silinmiş veya firmadan ataması kaldırılmış eğitimler ise yalnızca çalışanın o
+ * eğitimde kaydı varsa görünür (ör. tamamladığı eğitim için sertifika oluşturulabilsin diye).
  */
 export async function employeeTrainingProgress(employeeId: string) {
   const [trainings, certificates] = await Promise.all([
     prisma.training.findMany({
       where: {
         OR: [
-          visibleTraining,
+          visibleTraining(employeeId),
           { completions: { some: { userId: employeeId } } },
           { videos: { some: { progresses: { some: { userId: employeeId } } } } },
         ],
