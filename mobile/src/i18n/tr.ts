@@ -155,6 +155,9 @@ export const tr = {
     assignA11y: "{title}: ata",
     unassignA11y: "{title}: atamayı kaldır",
     companiesTitle: "Firmalar",
+    companiesScreenTitle: "Eğitimin Firmaları",
+    manageCompanies: "Firmaları seç",
+    manageCompaniesA11y: "Eğitimi görecek firmaları seç",
     companiesHint: "Bu eğitimi yalnızca seçili firmaların çalışanları görür.",
     noCompanies: "Henüz firma yok. Firmalar, yetkili açılırken oluşturulur.",
     noCompanyAssigned: "Bu eğitim hiçbir firmaya atanmadı; çalışanlar göremez.",
@@ -166,6 +169,8 @@ export const tr = {
   admin: {
     managersTitle: "Firma Yetkilileri",
     managersTab: "Yetkililer",
+    showAll: "Tümünü göster ({count})",
+    showLess: "Daha az göster",
     companyCount: { one: "{count} firma", other: "{count} firma" },
     notAssigned: "Atanmadı",
     assignTrainingsHint: "Firma yalnızca kendisine atanan eğitimleri görür. Eğitimleri yetkili detayındaki Eğitimler bölümünden seçin.",

@@ -152,6 +152,9 @@ export const en: Messages = {
     assignA11y: "{title}: assign",
     unassignA11y: "{title}: unassign",
     companiesTitle: "Companies",
+    companiesScreenTitle: "Training Companies",
+    manageCompanies: "Choose companies",
+    manageCompaniesA11y: "Choose the companies that see this training",
     companiesHint: "Only employees of the selected companies see this training.",
     noCompanies: "No companies yet. Companies are created together with their manager.",
     noCompanyAssigned: "This training is not assigned to any company; employees cannot see it.",
@@ -163,6 +166,8 @@ export const en: Messages = {
   admin: {
     managersTitle: "Company Managers",
     managersTab: "Managers",
+    showAll: "Show all ({count})",
+    showLess: "Show less",
     companyCount: { one: "{count} company", other: "{count} companies" },
     notAssigned: "Not assigned",
     assignTrainingsHint: "The company sees only the trainings assigned to it. Choose them in the Trainings section of the manager's details.",

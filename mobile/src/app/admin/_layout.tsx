@@ -12,6 +12,7 @@ export default function AdminStack() {
       <Stack.Screen name="managers/new" options={{ title: t("admin.newManagerTitle") }} />
       <Stack.Screen name="managers/[id]" options={{ title: t("admin.managerTitle") }} />
       <Stack.Screen name="trainings/[id]" options={{ title: t("admin.trainingTitle") }} />
+      <Stack.Screen name="trainings/companies" options={{ title: t("assign.companiesScreenTitle") }} />
     </Stack>
   );
 }

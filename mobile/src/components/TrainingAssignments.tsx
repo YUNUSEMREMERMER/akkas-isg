@@ -1,12 +1,15 @@
 import { useState } from "react";
-import { ActivityIndicator, View } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { router } from "expo-router";
+import { Ionicons } from "@expo/vector-icons";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { adminApi, type CompanyTrainingAssignment, type TrainingCompanyAssignment } from "@/api/admin";
 import { ApiError } from "@/api/client";
 import { AssignmentList } from "@/components/AssignmentList";
 import { Banner, LinkText } from "@/components/ui";
 import { t as translate, useI18n } from "@/i18n";
-import { useTheme } from "@/theme";
+import { Badge } from "@/components/list";
+import { font, fonts, makeStyles, radius, spacing, useTheme } from "@/theme";
 
 type Message = { kind: "success" | "error"; text: string };
 const errorText = (err: unknown) => (err instanceof ApiError ? err.message : translate("common.unexpectedError"));
@@ -101,3 +104,60 @@ export function CompanyTrainingsSection({ companyId }: { companyId: string }) {
     />
   );
 }
+
+/**
+ * Eğitim detayındaki "Firmalar" özet satırı: kaç firmanın seçili olduğu; dokununca firma listesi
+ * ayrı ekranda açılır (firma sayısı artınca eğitim detayı uzamasın diye).
+ */
+export function TrainingCompaniesSummary({ trainingId }: { trainingId: string }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
+  const { t } = useI18n();
+  const query = useQuery({
+    queryKey: ["admin", "training-companies", trainingId],
+    queryFn: () => adminApi.getTrainingCompanies(trainingId),
+    staleTime: 0,
+  });
+  const items = query.data?.items;
+  const assigned = items?.filter((c) => c.assigned).length ?? 0;
+  return (
+    <View style={{ gap: spacing.sm, marginTop: spacing.md }}>
+      <Text style={styles.section}>{t("assign.companiesTitle")}</Text>
+      <Pressable
+        onPress={() => router.push({ pathname: "/admin/trainings/companies", params: { id: trainingId } })}
+        style={({ pressed }) => [styles.summary, pressed && { opacity: 0.7 }]}
+        accessibilityRole="button"
+        accessibilityLabel={t("assign.manageCompaniesA11y")}
+      >
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text style={styles.summaryTitle}>{t("assign.manageCompanies")}</Text>
+          <Text style={styles.meta}>{t("assign.companiesHint")}</Text>
+        </View>
+        {!items ? (
+          <ActivityIndicator color={colors.tint} />
+        ) : assigned === 0 ? (
+          <Badge label={t("admin.notAssigned")} kind="warning" />
+        ) : (
+          <Badge label={t("assign.count", { assigned, total: items.length })} kind="info" />
+        )}
+        <Ionicons name="chevron-forward" size={18} color={colors.tint} />
+      </Pressable>
+    </View>
+  );
+}
+
+const useStyles = makeStyles((colors) => ({
+  section: { fontSize: font.lg, fontFamily: fonts.extrabold, color: colors.text },
+  meta: { fontSize: font.sm, color: colors.textMuted, fontFamily: fonts.regular },
+  summary: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.md,
+    backgroundColor: colors.surface,
+    borderRadius: radius.md,
+    padding: spacing.lg,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+  },
+  summaryTitle: { fontSize: font.md, fontFamily: fonts.semibold, color: colors.text },
+}));

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Image, KeyboardAvoidingView, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { router, useLocalSearchParams } from "expo-router";
+import { router, Stack, useLocalSearchParams } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
 import { Ionicons } from "@expo/vector-icons";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -15,7 +15,7 @@ import { prepareCoverImage } from "@/lib/image";
 import { t as translate, useI18n } from "@/i18n";
 import { font, fonts, makeStyles, radius, spacing, useTheme } from "@/theme";
 import { usePullRefresh } from "@/lib/usePullRefresh";
-import { TrainingCompaniesSection } from "@/components/TrainingAssignments";
+import { TrainingCompaniesSummary } from "@/components/TrainingAssignments";
 
 type Message = { kind: "success" | "error"; text: string };
 const errorText = (err: unknown) => (err instanceof ApiError ? err.message : translate("common.unexpectedError"));
@@ -135,6 +135,17 @@ export default function AdminTrainingDetailScreen() {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
+      {/* Silme, listeler uzadığında da erişilebilsin diye başlık çubuğunda */}
+      <Stack.Screen
+        options={{
+          headerRight: () =>
+            remove.isPending ? (
+              <ActivityIndicator color={colors.danger} />
+            ) : (
+              <IconAction icon="trash-outline" color={colors.danger} label={t("admin.deleteTraining")} onPress={() => void onDelete()} />
+            ),
+        }}
+      />
       <ScrollView
         contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.xxl }]}
         keyboardShouldPersistTaps="handled"
@@ -215,15 +226,11 @@ export default function AdminTrainingDetailScreen() {
             accessibilityLabel={active ? t("admin.deactivateTraining") : t("admin.activateTraining")}
           />
         </View>
-        <TrainingCompaniesSection trainingId={id} />
-
         <Videos trainingId={id} videos={detail.videos} onBusy={() => setMessage(undefined)} />
 
-        <Completions detail={detail} />
+        <TrainingCompaniesSummary trainingId={id} />
 
-        <View style={{ marginTop: spacing.lg }}>
-          <Button title={t("admin.deleteTraining")} variant="dangerSoft" onPress={() => void onDelete()} loading={remove.isPending} />
-        </View>
+        <Completions detail={detail} />
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -439,8 +446,29 @@ function CompanyCompletions({ company, employees }: AdminTrainingDetail["compani
         <Badge label={t("admin.people", { count: employees.length })} kind="info" />
         <Ionicons name={open ? "chevron-up" : "chevron-down"} size={18} color={colors.tint} />
       </Pressable>
-      {open ? employees.map((e) => <EmployeeRow key={e.id} employee={e} />) : null}
+      {open ? <EmployeeList employees={employees} /> : null}
     </View>
+  );
+}
+
+/** Açılan firmada ilk birkaç çalışan; gerisi "Tümünü göster" ile (alttaki firmalar aşağı itilmesin) */
+const EMPLOYEE_PREVIEW = 5;
+
+function EmployeeList({ employees }: { employees: TrainingCompletion[] }) {
+  const { t } = useI18n();
+  const [all, setAll] = useState(false);
+  const shown = all ? employees : employees.slice(0, EMPLOYEE_PREVIEW);
+  return (
+    <>
+      {shown.map((e) => (
+        <EmployeeRow key={e.id} employee={e} />
+      ))}
+      {employees.length > EMPLOYEE_PREVIEW ? (
+        <LinkText onPress={() => setAll((a) => !a)}>
+          {all ? t("admin.showLess") : t("admin.showAll", { count: employees.length })}
+        </LinkText>
+      ) : null}
+    </>
   );
 }
 

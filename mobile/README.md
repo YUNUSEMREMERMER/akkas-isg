@@ -166,8 +166,8 @@ Bir eğitim bir veya daha çok videodan oluşur; sertifika eğitime verilir (kur
 
 - **Çalışan:** Eğitimler listesinde her eğitimin ilerlemesi ("1/3 video") görünür. Eğitim ekranında videolar sırayla listelenir: tamamlananlar ✓, sıradaki numaralı, kilitliler 🔒. "Eğitime başla / Devam et" sıradaki videoyu açar. Bir video bitince "Sonraki Video" çıkar; son video bitince eğitim tamamlanır.
 - **Firma yetkilisi:** Çalışan detayında her eğitimin ilerlemesi ve "Videoları göster" ile video ayrıntısı görünür. Sertifika eğitim için oluşturulur.
-- **Admin:** Eğitim detayında başlık, açıklama, kapak ve durum düzenlenir; videoların sırası (↑ ↓), adı değiştirilir veya video eğitimden çıkarılır. Yeni eğitim ve video sunucuda komutla eklenir.
-- **Firma–eğitim ataması:** Firma yalnızca adminin kendisine atadığı eğitimleri görür. Admin bunu iki yerden yapar: eğitim detayındaki **Firmalar** bölümü (bu eğitimi hangi firmalar görsün?) ve yetkili detayındaki **Eğitimler** bölümü (bu firma hangi eğitimleri görsün?). Her aç/kapa hemen kaydedilir; "Tümünü seç / Tümünü kaldır" vardır. Eğitim listesinde her kartta atandığı firma sayısı, hiç atanmamışsa "Atanmadı" görünür.
+- **Admin:** Eğitim detayında (sıra: kapak ve bilgiler, durum, videolar, firmalar, tamamlayanlar; silme sağ üstteki çöp kutusunda) başlık, açıklama, kapak ve durum düzenlenir; videoların sırası (↑ ↓), adı değiştirilir veya video eğitimden çıkarılır. Yeni eğitim ve video sunucuda komutla eklenir.
+- **Firma–eğitim ataması:** Firma yalnızca adminin kendisine atadığı eğitimleri görür. Admin bunu iki yerden yapar: eğitim detayındaki **Firmalar** satırı (ayrı ekranda açılır: bu eğitimi hangi firmalar görsün?) ve yetkili detayındaki **Eğitimler** bölümü (bu firma hangi eğitimleri görsün?). Her aç/kapa hemen kaydedilir; "Tümünü seç / Tümünü kaldır" vardır. Eğitim listesinde her kartta atandığı firma sayısı, hiç atanmamışsa "Atanmadı" görünür.
 
 ## Video oynatıcı
 
