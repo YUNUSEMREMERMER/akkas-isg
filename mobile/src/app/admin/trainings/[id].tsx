@@ -15,6 +15,7 @@ import { prepareCoverImage } from "@/lib/image";
 import { t as translate, useI18n } from "@/i18n";
 import { font, fonts, makeStyles, radius, spacing, useTheme } from "@/theme";
 import { usePullRefresh } from "@/lib/usePullRefresh";
+import { TrainingCompaniesSection } from "@/components/TrainingAssignments";
 
 type Message = { kind: "success" | "error"; text: string };
 const errorText = (err: unknown) => (err instanceof ApiError ? err.message : translate("common.unexpectedError"));
@@ -80,7 +81,9 @@ export default function AdminTrainingDetailScreen() {
     onError,
   });
 
-  const pull = usePullRefresh(query.refetch);
+  const pull = usePullRefresh(() =>
+    Promise.all([query.refetch(), queryClient.invalidateQueries({ queryKey: ["admin", "training-companies", id] })]),
+  );
   if (query.isPending) return <Loading />;
   if (query.isError || !video) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />;
   const detail = query.data;
@@ -212,6 +215,8 @@ export default function AdminTrainingDetailScreen() {
             accessibilityLabel={active ? t("admin.deactivateTraining") : t("admin.activateTraining")}
           />
         </View>
+        <TrainingCompaniesSection trainingId={id} />
+
         <Videos trainingId={id} videos={detail.videos} onBusy={() => setMessage(undefined)} />
 
         <Completions detail={detail} />

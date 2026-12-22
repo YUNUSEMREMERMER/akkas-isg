@@ -65,6 +65,7 @@ export default function NewManagerScreen() {
         <Card>
           <Text style={styles.text}>{tBold("admin.shareCodeInfo", { code: manager.company.code })}</Text>
         </Card>
+        <Banner kind="info">{t("admin.assignTrainingsHint")}</Banner>
         <Button
           title={t("admin.goToManager")}
           variant="secondary"

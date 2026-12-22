@@ -12,6 +12,7 @@ import { formatDate, formatDateTime } from "@/lib/format";
 import { font, fonts, makeStyles, spacing } from "@/theme";
 import { managerBadge } from "@/components/badges";
 import { useI18n } from "@/i18n";
+import { CompanyTrainingsSection } from "@/components/TrainingAssignments";
 
 function Row({ label, value }: { label: string; value: string }) {
   const styles = useStyles();
@@ -130,6 +131,7 @@ export default function ManagerDetailScreen() {
         onPress={onToggleStatus}
         loading={status.isPending}
       />
+      <CompanyTrainingsSection companyId={m.company.id} />
     </Screen>
   );
 }

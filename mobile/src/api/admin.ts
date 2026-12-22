@@ -1,7 +1,7 @@
 import { Platform } from "react-native";
 import { File as ExpoFile } from "expo-file-system";
 import { request } from "./client";
-import type { Company, Page, UserStatus } from "./types";
+import type { Company, ManagerName, Page, UserStatus } from "./types";
 
 export interface Manager {
   id: string;
@@ -33,6 +33,25 @@ export interface AdminTraining {
 
 export interface AdminTrainingListItem extends AdminTraining {
   completedCount: number;
+  /** Eğitimin atandığı firma sayısı; 0 ise hiçbir firma görmez */
+  companyCount: number;
+}
+
+/** Eğitimin firmaları ekranındaki satır */
+export interface TrainingCompanyAssignment extends Company {
+  manager: ManagerName | null;
+  assigned: boolean;
+  assignedAt: string | null;
+}
+
+/** Firmanın eğitimleri ekranındaki satır */
+export interface CompanyTrainingAssignment {
+  id: string;
+  title: string;
+  status: TrainingStatus;
+  videoCount: number;
+  assigned: boolean;
+  assignedAt: string | null;
 }
 
 export interface AdminVideo {
@@ -133,6 +152,18 @@ export const adminApi = {
     }
     return request<{ training: AdminTraining }>(`/admin/trainings/${id}/cover`, { method: "PUT", body: form });
   },
+
+  getTrainingCompanies: (id: string) =>
+    request<{ items: TrainingCompanyAssignment[] }>(`/admin/trainings/${id}/companies`),
+
+  setTrainingCompanies: (id: string, companyIds: string[]) =>
+    request<{ items: TrainingCompanyAssignment[] }>(`/admin/trainings/${id}/companies`, { method: "PUT", body: { companyIds } }),
+
+  getCompanyTrainings: (companyId: string) =>
+    request<{ items: CompanyTrainingAssignment[] }>(`/admin/companies/${companyId}/trainings`),
+
+  setCompanyTrainings: (companyId: string, trainingIds: string[]) =>
+    request<{ items: CompanyTrainingAssignment[] }>(`/admin/companies/${companyId}/trainings`, { method: "PUT", body: { trainingIds } }),
 
   removeCover: (id: string) => request<{ training: AdminTraining }>(`/admin/trainings/${id}/cover`, { method: "DELETE" }),
 };

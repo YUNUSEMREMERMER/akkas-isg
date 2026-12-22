@@ -129,7 +129,14 @@ function TrainingRow({
         <Text style={styles.meta}>
           {t("common.videoCount", { count: video.videoCount })} · {formatDuration(video.durationSeconds)}
         </Text>
-        <Badge label={active ? t("common.active") : t("common.passive")} kind={active ? "success" : "muted"} />
+        <View style={styles.badges}>
+          <Badge label={active ? t("common.active") : t("common.passive")} kind={active ? "success" : "muted"} />
+          {video.companyCount > 0 ? (
+            <Badge label={t("admin.companyCount", { count: video.companyCount })} kind="info" />
+          ) : (
+            <Badge label={t("admin.notAssigned")} kind="warning" />
+          )}
+        </View>
       </View>
       <View style={styles.actions}>
         <Switch
@@ -163,4 +170,5 @@ const useStyles = makeStyles((colors) => ({
   title: { fontSize: font.md, fontFamily: fonts.bold, color: colors.text },
   meta: { fontFamily: fonts.regular, fontSize: font.sm, color: colors.textMuted },
   actions: { alignItems: "center", gap: spacing.md },
+  badges: { flexDirection: "row", flexWrap: "wrap", gap: spacing.xs },
 }));
