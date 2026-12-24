@@ -186,3 +186,13 @@ Bir eğitim bir veya daha çok videodan oluşur; sertifika eğitime verilir (kur
 - Yenileme reddedilirse (hesap pasife alındı, şifre başka cihazda değişti) oturum kapanır ve giriş ekranı açılır.
 - Uygulama açılırken sunucuya ulaşılamazsa oturum silinmez; "Tekrar Dene" ekranı gösterilir.
 - Ekranların rol bazlı gizlenmesi yalnızca kullanım kolaylığı içindir; asıl yetki kontrolü backend'dedir.
+
+## Mağaza sürüm numaraları
+
+Sürüm bilgisi yalnızca `app.json` dosyasından değiştirilir; Xcode'daki Version/Build alanları `expo prebuild` ile her seferinde `app.json`'dan yeniden yazılır.
+
+| Alan | Ne zaman değişir |
+| --- | --- |
+| `version` (ör. `1.0.0`) | Mağazada görünen sürüm. App Store Connect'teki sürüm numarasıyla aynı olmalı. Yeni sürümde artırılır (`1.0.1`, `1.1.0`). |
+| `ios.buildNumber` | Aynı sürüm için App Store'a her yeni yüklemede 1 artırılır (`"1"`, `"2"`...). Yeni sürümde tekrar `"1"` olabilir. |
+| `android.versionCode` | Google Play'e her yüklemede 1 artırılır ve **hiç geri dönmez** (1, 2, 3...). |

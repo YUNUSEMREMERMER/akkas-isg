@@ -3,16 +3,18 @@
     "name": "AKKAŞ İSG",
     "slug": "akkas-isg",
     "scheme": "akkasisg",
-    "version": "2.0.0",
+    "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.akkas.isg"
+      "bundleIdentifier": "com.akkas.isg",
+      "buildNumber": "1"
     },
     "android": {
       "package": "com.akkas.isg",
+      "versionCode": 1,
       "adaptiveIcon": {
         "backgroundColor": "#0B2E1B",
         "foregroundImage": "./assets/android-icon-foreground.png",
