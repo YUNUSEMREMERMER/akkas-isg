@@ -126,6 +126,7 @@ Tüm uç noktalar `/api/v1` altındadır. Hata biçimi her yerde aynıdır:
 | `POST` | `/auth/logout` | `{ refreshToken }` → 204 |
 | `GET` | `/auth/me` | Oturumdaki kullanıcı ve firması |
 | `POST` | `/auth/change-password` | `{ currentPassword, newPassword }` → yeni anahtar çifti |
+| `DELETE` | `/auth/me` | `{ password }` yalnızca çalışan: hesabı kalıcı olarak siler (oturumlar, ilerleme, tamamlanmalar dahil) → 204. Verilmiş sertifikalar firmada kalır (`employeeId: null`). Yetkili/admin → 403 `ACCOUNT_DELETE_NOT_ALLOWED` |
 | `GET` | `/health` | Sunucu ve veritabanı durumu (`/api/v1` dışında) |
 
 Korumalı isteklerde `Authorization: Bearer <accessToken>` gönderilir.

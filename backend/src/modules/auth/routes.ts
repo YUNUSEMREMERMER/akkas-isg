@@ -3,7 +3,7 @@ import { env } from "../../config/env.js";
 import { requestLang, translate } from "../../lib/i18n.js";
 import { authenticate } from "../../middlewares/auth.js";
 import { validate, validated } from "../../middlewares/validate.js";
-import { changePasswordSchema, loginSchema, refreshSchema, registerSchema } from "./schemas.js";
+import { changePasswordSchema, deleteAccountSchema, loginSchema, refreshSchema, registerSchema } from "./schemas.js";
 import * as auth from "./service.js";
 import { createLoginLimiters, createRegisterLimiter } from "./rateLimit.js";
 
@@ -52,6 +52,13 @@ authRouter.get("/me", authenticate, async (req, res) => {
 });
 
 /** POST /auth/change-password — şifre değiştir (ilk girişteki zorunlu değişiklik dahil) */
+/** DELETE /auth/me — { password } çalışanın kendi hesabını kalıcı olarak silmesi → 204 */
+authRouter.delete("/me", authenticate, validate("body", deleteAccountSchema), async (req, res) => {
+  const { password } = validated(req, "body", deleteAccountSchema);
+  await auth.deleteOwnAccount(req.user!.id, password);
+  res.status(204).end();
+});
+
 authRouter.post("/change-password", authenticate, validate("body", changePasswordSchema), async (req, res) => {
   const { currentPassword, newPassword } = validated(req, "body", changePasswordSchema);
   res.json(await auth.changePassword(req.user!.id, currentPassword, newPassword));

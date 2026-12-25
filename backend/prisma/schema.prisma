@@ -167,7 +167,7 @@ model TrainingCompletion {
 model Certificate {
   id                String   @id @default(uuid()) @db.Uuid
   certificateNumber String   @unique // Ör. AKK-2026-000123
-  userId            String   @db.Uuid
+  userId            String?  @db.Uuid // Çalışan hesabını silerse boşalır; sertifika firmanın kaydı olarak kalır
   trainingId        String   @db.Uuid
   companyId         String   @db.Uuid
   issuedById        String   @db.Uuid
@@ -182,7 +182,7 @@ model Certificate {
   completedAt             DateTime
   issuerFullName          String
 
-  user     User     @relation("CertificateEmployee", fields: [userId], references: [id])
+  user     User?    @relation("CertificateEmployee", fields: [userId], references: [id], onDelete: SetNull)
   training Training @relation(fields: [trainingId], references: [id])
   company  Company  @relation(fields: [companyId], references: [id])
   issuedBy User     @relation("CertificateIssuer", fields: [issuedById], references: [id])

@@ -10,7 +10,7 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.akkas.isg",
-      "buildNumber": "1"
+      "buildNumber": "2"
     },
     "android": {
       "package": "com.akkas.isg",

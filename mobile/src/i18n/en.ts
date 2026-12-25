@@ -141,6 +141,21 @@ export const en: Messages = {
     clipboard: "Username: {username}\nTemporary password: {password}",
   },
 
+  account: {
+    title: "Delete My Account",
+    whatIsDeleted: "What is deleted",
+    deletedList: "Your account, sign-in details, and training and video progress are permanently deleted. You will not be able to sign in again.",
+    whatRemains: "What is kept",
+    remainsText: "Certificates issued to you remain with your company, as they are its legal occupational health and safety training records.",
+    irreversible: "This cannot be undone.",
+    passwordLabel: "Your password to confirm",
+    passwordRequired: "Enter your password to confirm.",
+    deleteButton: "Permanently Delete My Account",
+    confirmTitle: "Delete your account?",
+    confirmText: "Your account and training progress will be permanently deleted. This cannot be undone.",
+    deleted: "Your account has been deleted.",
+    contactToDelete: "To have your account deleted, contact us at kurumsal@akkasgroup.com.",
+  },
   assign: {
     count: "{assigned}/{total} selected",
     search: "Search",

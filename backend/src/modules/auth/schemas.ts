@@ -29,3 +29,5 @@ export const changePasswordSchema = z
     path: ["newPassword"],
     message: "Yeni şifre mevcut şifreden farklı olmalı.",
   });
+
+export const deleteAccountSchema = z.object({ password: z.string().min(1, "Şifre zorunlu.").max(200) });

@@ -220,3 +220,29 @@ export async function changePassword(userId: string, currentPassword: string, ne
     return issueTokens(user, tx);
   });
 }
+
+/**
+ * Çalışanın kendi hesabını silmesi (App Store kuralı: uygulamada açılan hesap uygulamadan silinebilmeli).
+ * Hesap, oturumlar, video ilerlemesi ve tamamlanmalar kalıcı olarak silinir. Verilmiş sertifikalar
+ * firmanın İSG eğitim kaydı olarak kalır (ad-soyad sertifikada saklıdır; kullanıcı bağlantısı boşalır).
+ * Yetkili ve admin hesaplarını admin açtığı için uygulamadan silinemez.
+ */
+export async function deleteOwnAccount(userId: string, password: string): Promise<void> {
+  const found = await prisma.user.findUnique({ where: { id: userId }, select: { role: true, passwordHash: true } });
+  if (!found) throw new NotFoundError("Kullanıcı bulunamadı.");
+  if (found.role !== Role.EMPLOYEE) {
+    throw new ForbiddenError(
+      "ACCOUNT_DELETE_NOT_ALLOWED",
+      "Yetkili ve yönetici hesapları uygulamadan silinemez. Hesabınızın silinmesi için bizimle iletişime geçin.",
+    );
+  }
+  if (!(await verifyPassword(password, found.passwordHash))) {
+    throw new ValidationError([{ field: "password", message: "Şifre hatalı." }], "Şifre hatalı.");
+  }
+  await prisma.$transaction([
+    prisma.refreshToken.deleteMany({ where: { userId } }),
+    prisma.videoProgress.deleteMany({ where: { userId } }),
+    prisma.trainingCompletion.deleteMany({ where: { userId } }),
+    prisma.user.delete({ where: { id: userId } }),
+  ]);
+}

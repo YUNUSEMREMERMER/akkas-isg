@@ -115,6 +115,7 @@ function RootNavigator() {
 
       <Stack.Protected guard={ready}>
         <Stack.Screen name="change-password" options={{ title: t("auth.changePasswordTitle") }} />
+        <Stack.Screen name="delete-account" options={{ title: t("account.title") }} />
       </Stack.Protected>
     </Stack>
   );

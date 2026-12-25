@@ -98,6 +98,9 @@ export const EN_MESSAGES: Record<string, string> = {
   "Eğitim bulunamadı.": "Training not found.",
   "Eğitim bulunamadı veya artık yayında değil.": "Training not found or no longer published.",
   "Firma bulunamadı.": "Company not found.",
+  "Yetkili ve yönetici hesapları uygulamadan silinemez. Hesabınızın silinmesi için bizimle iletişime geçin.":
+    "Manager and administrator accounts cannot be deleted in the app. Please contact us to have your account deleted.",
+  "Şifre hatalı.": "Incorrect password.",
   "Listede bulunamayan bir firma var.": "The list contains a company that was not found.",
   "Listede bulunamayan bir eğitim var.": "The list contains a training that was not found.",
   "Firma listesi geçersiz.": "Invalid company list.",

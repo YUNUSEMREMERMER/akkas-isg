@@ -156,7 +156,7 @@ export async function createCertificates(companyId: string, issuerId: string, re
       const trainingById = new Map(trainings.map((t) => [t.id, t]));
       const key = (u: string, t: string) => `${u}:${t}`;
       const completedAt = new Map(completions.map((c) => [key(c.userId, c.trainingId), c.completedAt]));
-      const issued = new Set(existing.map((c) => key(c.userId, c.trainingId)));
+      const issued = new Set(existing.map((c) => key(c.userId!, c.trainingId)));
 
       const problems: { employeeId: string; trainingId: string; code: string; message: string }[] = [];
       for (const i of items) {

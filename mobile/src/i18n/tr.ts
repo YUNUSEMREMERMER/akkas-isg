@@ -144,6 +144,21 @@ export const tr = {
     clipboard: "Kullanıcı adı: {username}\nGeçici şifre: {password}",
   },
 
+  account: {
+    title: "Hesabımı Sil",
+    whatIsDeleted: "Silinecekler",
+    deletedList: "Hesabınız, giriş bilgileriniz, eğitim ve video izleme ilerlemeniz kalıcı olarak silinir. Bir daha giriş yapamazsınız.",
+    whatRemains: "Saklananlar",
+    remainsText: "Size verilmiş sertifikalar, firmanızın yasal iş sağlığı ve güvenliği eğitim kaydı olduğu için firmanızda saklanmaya devam eder.",
+    irreversible: "Bu işlem geri alınamaz.",
+    passwordLabel: "Onay için şifreniz",
+    passwordRequired: "Onay için şifrenizi girin.",
+    deleteButton: "Hesabımı Kalıcı Olarak Sil",
+    confirmTitle: "Hesabınız silinsin mi?",
+    confirmText: "Hesabınız ve eğitim ilerlemeniz kalıcı olarak silinecek. Bu işlem geri alınamaz.",
+    deleted: "Hesabınız silindi.",
+    contactToDelete: "Hesabınızın silinmesi için kurumsal@akkasgroup.com adresinden bizimle iletişime geçebilirsiniz.",
+  },
   assign: {
     count: "{assigned}/{total} seçili",
     search: "Ara",

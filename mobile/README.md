@@ -187,6 +187,10 @@ Bir eğitim bir veya daha çok videodan oluşur; sertifika eğitime verilir (kur
 - Uygulama açılırken sunucuya ulaşılamazsa oturum silinmez; "Tekrar Dene" ekranı gösterilir.
 - Ekranların rol bazlı gizlenmesi yalnızca kullanım kolaylığı içindir; asıl yetki kontrolü backend'dedir.
 
+## Hesap silme
+
+App Store kuralı gereği uygulamadan hesap açan çalışan, hesabını da uygulamadan silebilir: **Profil → Hesabımı Sil**. Silinecekler ve saklananlar (firmanın İSG kaydı olan sertifikalar) ekranda açıkça yazar; şifre ve onay istenir. Yetkili ve admin hesaplarını admin açtığı için profillerinde yalnızca iletişim notu görünür.
+
 ## Mağaza sürüm numaraları
 
 Sürüm bilgisi yalnızca `app.json` dosyasından değiştirilir; Xcode'daki Version/Build alanları `expo prebuild` ile her seferinde `app.json`'dan yeniden yazılır.

@@ -4,7 +4,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useAuth } from "@/auth/AuthProvider";
 import { LanguageSwitch } from "@/components/LanguageSwitch";
 import { ThemeSwitch } from "@/components/ThemeSwitch";
-import { Avatar, Button, Card, HeroCard, IconBox, PageHeader, Screen, type IconName } from "@/components/ui";
+import { Avatar, Button, Card, HeroCard, IconBox, LinkText, PageHeader, Screen, type IconName } from "@/components/ui";
 import { useI18n } from "@/i18n";
 import { font, fonts, makeStyles, radius, spacing } from "@/theme";
 
@@ -76,11 +76,17 @@ export function ProfileScreen() {
         onPress={() => router.push("/change-password")}
       />
       <Button title={t("profile.signOut")} icon="log-out-outline" variant="dangerSoft" onPress={() => void signOut()} />
+      {user.role === "EMPLOYEE" ? (
+        <LinkText onPress={() => router.push("/delete-account")}>{t("account.title")}</LinkText>
+      ) : (
+        <Text style={styles.deleteNote}>{t("account.contactToDelete")}</Text>
+      )}
     </Screen>
   );
 }
 
 const useStyles = makeStyles((colors) => ({
+  deleteNote: { fontSize: font.sm, fontFamily: fonts.regular, color: colors.textMuted, textAlign: "center" },
   identity: { flexDirection: "row", alignItems: "center", gap: spacing.lg },
   avatarRing: { padding: 3, borderRadius: 22, backgroundColor: "rgba(255,255,255,0.18)" },
   name: { fontFamily: fonts.extrabold, fontSize: font.xl, color: colors.white },

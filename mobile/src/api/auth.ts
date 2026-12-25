@@ -22,6 +22,9 @@ export const authApi = {
 
   me: () => request<{ user: User }>("/auth/me"),
 
+  /** Çalışanın kendi hesabını kalıcı olarak silmesi */
+  deleteAccount: (password: string) => request<void>("/auth/me", { method: "DELETE", body: { password } }),
+
   changePassword: (currentPassword: string, newPassword: string) =>
     request<AuthResult>("/auth/change-password", { method: "POST", body: { currentPassword, newPassword } }),
 };
