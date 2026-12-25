@@ -49,6 +49,8 @@
     "apk:test": "ALLOW_HTTP=1 expo prebuild --platform android --clean && cd android && ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a",
     "apk:release": "export EXPO_PUBLIC_API_URL=https://akkas-isg.213-32-21-117.sslip.io && expo prebuild --platform android --clean && cd android && ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a",
     "apk:staging": "export APP_VARIANT=staging EXPO_PUBLIC_API_URL=https://akkas-isg-test.213-32-21-117.sslip.io && expo prebuild --platform android --clean && cd android && ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a",
+    "aab:release": "export EXPO_PUBLIC_API_URL=https://akkas-isg.213-32-21-117.sslip.io && expo prebuild --platform android --clean && cd android && ./gradlew bundleRelease",
+    "aab:review": "export EXPO_PUBLIC_API_URL=https://akkas-isg-test.213-32-21-117.sslip.io && expo prebuild --platform android --clean && cd android && ./gradlew bundleRelease",
     "typecheck": "tsc --noEmit",
     "test": "jest",
     "lint": "expo lint"

@@ -200,3 +200,34 @@ Sürüm bilgisi yalnızca `app.json` dosyasından değiştirilir; Xcode'daki Ver
 | `version` (ör. `1.0.0`) | Mağazada görünen sürüm. App Store Connect'teki sürüm numarasıyla aynı olmalı. Yeni sürümde artırılır (`1.0.1`, `1.1.0`). |
 | `ios.buildNumber` | Aynı sürüm için App Store'a her yeni yüklemede 1 artırılır (`"1"`, `"2"`...). Yeni sürümde tekrar `"1"` olabilir. |
 | `android.versionCode` | Google Play'e her yüklemede 1 artırılır ve **hiç geri dönmez** (1, 2, 3...). |
+
+## Google Play derlemesi (AAB)
+
+Google Play'e `.apk` değil `.aab` yüklenir ve dosya **yükleme anahtarı** (upload key) ile imzalanır. Anahtar repoya girmez; Mac'te durur.
+
+**1. Anahtarı bir kez oluşturun** (şifreyi kaydedin; anahtar ve şifre kaybolursa Google'dan anahtar sıfırlama talep etmek gerekir):
+
+```bash
+mkdir -p ~/keys && keytool -genkeypair -v -keystore ~/keys/akkas-isg-upload.keystore \
+  -alias akkas-isg -keyalg RSA -keysize 2048 -validity 10000
+```
+
+**2. Bilgileri `~/.gradle/gradle.properties` dosyasına ekleyin** (yalnızca bu Mac'te durur):
+
+```properties
+AKKAS_UPLOAD_STORE_FILE=/Users/KULLANICI/keys/akkas-isg-upload.keystore
+AKKAS_UPLOAD_STORE_PASSWORD=...
+AKKAS_UPLOAD_KEY_ALIAS=akkas-isg
+AKKAS_UPLOAD_KEY_PASSWORD=...
+```
+
+`plugins/withReleaseSigning.js` bu bilgiler varsa release derlemelerini bu anahtarla imzalar; yoksa (ör. test APK'ları) eskisi gibi hata ayıklama anahtarı kullanılır.
+
+**3. Derleyin:**
+
+| Komut | Sunucu | Çıktı |
+| --- | --- | --- |
+| `npm run aab:release` | Canlı | `android/app/build/outputs/bundle/release/app-release.aab` |
+| `npm run aab:review` | Test (mağaza incelemesi için) | aynı yer |
+
+Her yüklemede `app.json` → `android.versionCode` 1 artırılır.
